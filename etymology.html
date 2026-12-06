@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="词源拆解本">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<title>词源拆解本</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Database-style UI: neutral greys, 1px rules, tables for lists, property grid for records; mono for metadata */
+:root{
+  --bg:#f6f6f7; --panel:#ffffff; --head:#fafafb; --ink:#18181b; --muted:#71717a; --faint:#a1a1aa; --line:#e4e4e7; --line2:#efeff1;
+  --accent:#2f5bd3; --accent-weak:#eef2fd; --on-accent:#ffffff;
+  --hl:#fcf1c2; --hl-line:#d9ad00; --add:#dcf3e3; --add-ink:#17602c; --miss:#fde2e0; --danger:#c0362c; --ok:#1f9d55;
+  --r:6px;
+  --f-ui:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-en:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Consolas,"Microsoft YaHei",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e0e10; --panel:#17171a; --head:#1c1c20; --ink:#e7e7ea; --muted:#9b9ba3; --faint:#6b6b73; --line:#2b2b30; --line2:#222226;
+  --accent:#7aa2ff; --accent-weak:#1b2440; --on-accent:#0b1020;
+  --hl:#463a10; --hl-line:#d6a800; --add:#173a24; --add-ink:#8fe0a6; --miss:#4a2222; --danger:#ff8a80; --ok:#4ade80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e0e10; --panel:#17171a; --head:#1c1c20; --ink:#e7e7ea; --muted:#9b9ba3; --faint:#6b6b73; --line:#2b2b30; --line2:#222226;
+  --accent:#7aa2ff; --accent-weak:#1b2440; --on-accent:#0b1020;
+  --hl:#463a10; --hl-line:#d6a800; --add:#173a24; --add-ink:#8fe0a6; --miss:#4a2222; --danger:#ff8a80; --ok:#4ade80; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--f-ui);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+
+/* header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hbar{max-width:1240px;margin:0 auto;display:flex;align-items:stretch;gap:0 28px;flex-wrap:wrap;min-height:48px}
+.brand{display:flex;align-items:center;gap:9px}
+.logo{width:22px;height:22px;border-radius:5px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 11px/1 var(--f-mono)}
+header h1{font-size:14px;margin:0;font-weight:600;letter-spacing:-.01em}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:0 11px;min-height:48px;color:var(--muted);cursor:pointer;font:inherit;font-weight:500;box-shadow:inset 0 -2px 0 transparent}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.sync{margin-left:auto;align-self:center;font:500 11.5px/1.6 var(--f-mono);color:var(--muted);white-space:nowrap;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:2px 10px;border-radius:99px}
+.sync:hover{border-color:var(--faint);color:var(--ink)}
+.sync::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
+.sync.ok::before{background:var(--ok)} .sync.bad::before{background:var(--danger)}
+@media (max-width:640px){.hbar{gap:0 12px}nav{order:3;width:100%;border-top:1px solid var(--line2)}nav button{min-height:40px}.sync{margin-block:10px}}
+
+/* layout */
+main{max-width:1240px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.view[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.lib{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid,.lib{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+h2{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;font-size:12.5px;margin:0 0 8px;color:var(--ink);font-weight:600}
+.panel>h2:first-child{margin:-12px -14px 12px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--head);border-radius:var(--r) var(--r) 0 0}
+h2 .meta{font-weight:400;font-size:12px;color:var(--muted)}
+.sec{display:block;font:600 11px/1.4 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 0 8px}
+
+/* controls */
+textarea,input[type=text],input[type=password],select{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:7px 10px}
+textarea{resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.btn{font:inherit;font-size:13px;font-weight:500;line-height:1.45;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 11px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--head);border-color:var(--faint)} .btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--panel)} .btn.primary:hover{opacity:.86}
+.btn.danger{color:var(--danger)} .btn.sm{padding:2px 8px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.hint{color:var(--muted);font-size:12.5px}
+kbd{font:11px var(--f-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
+
+/* analyze */
+.sentence{font:17px/1.95 var(--f-en);padding:10px 12px;border:1px solid var(--line2);border-radius:5px;background:var(--head);min-height:56px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sentence mark{background:var(--hl);color:inherit;border-bottom:2px solid var(--hl-line);border-radius:2px;padding:0 1px;cursor:pointer}
+.sentence mark.active{outline:2px solid var(--accent);outline-offset:1px}
+.trans{margin-top:8px;font-size:15px;white-space:pre-wrap}
+.hist{display:flex;gap:12px;align-items:baseline;padding:6px 2px;border-bottom:1px solid var(--line2);cursor:pointer;font-size:13px;color:var(--muted)}
+.hist:last-child{border-bottom:0}
+.hist .ht{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist:hover{color:var(--ink)} .hist:hover .ht{text-decoration:underline;text-decoration-color:var(--faint)}
+.d{font:11.5px var(--f-mono);color:var(--faint);white-space:nowrap}
+
+/* data table */
+.tbl{padding:0;overflow:hidden}
+.toolbar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--head)}
+.toolbar input{flex:1;min-width:0}
+.list{max-height:70vh;overflow:auto}
+table.dt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.dt th{position:sticky;top:0;z-index:1;background:var(--head);text-align:left;font:500 10.5px/1.4 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+.dt .n{font-weight:500;overflow-wrap:anywhere}
+.dt .s{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt .num{text-align:right;font:12px/1.6 var(--f-mono);color:var(--muted)}
+.dt td.d{font-size:12px;line-height:1.6}
+.dt .c-n{width:38%} .dt .c-num{width:64px} .dt .c-d{width:104px}
+@media (max-width:560px){.dt .c-s,.dt .s{display:none}.dt .c-n{width:auto}}
+tr.item{cursor:pointer}
+tr.item:hover td{background:var(--head)}
+tr.item.on td{background:var(--accent-weak)}
+tr.item.on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.tfoot{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-top:1px solid var(--line);font:11.5px var(--f-mono);color:var(--muted);background:var(--head)}
+
+/* record */
+.cards{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.rec-h{display:flex;justify-content:space-between;gap:8px 12px;align-items:flex-start;flex-wrap:wrap;padding:12px 14px}
+.rec-k{font:500 10.5px/1.4 var(--f-mono);color:var(--faint);letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.rec-h b{font:600 18px/1.35 var(--f-en);letter-spacing:-.01em}
+.rec-a{display:flex;gap:6px;flex-wrap:wrap}
+.props{display:grid;grid-template-columns:84px minmax(0,1fr);margin:0;border-block:1px solid var(--line)}
+.props dt,.props dd{margin:0;padding:6px 14px;border-bottom:1px solid var(--line2);font-size:12.5px;min-width:0}
+.props dt{color:var(--muted);background:var(--head);border-right:1px solid var(--line2)}
+.props dd{font:12px/1.7 var(--f-mono)}
+.props>:nth-last-child(-n+2){border-bottom:0}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font:11.5px/1.6 var(--f-mono);padding:0 6px;border-radius:4px;background:var(--head);border:1px solid var(--line);color:var(--ink)}
+.cbody{padding:2px 14px 14px}
+.ug{margin-top:12px;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.ug-h{display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap;padding:7px 10px;background:var(--head);border-bottom:1px solid var(--line)}
+.uf{font:600 13px/1.5 var(--f-mono)}
+.uz{font-size:12.5px;color:var(--muted)}
+.ug-h .d{margin-left:auto}
+table.ex{width:100%;border-collapse:collapse}
+.ex td{padding:7px 10px;border-top:1px solid var(--line2);vertical-align:top}
+.ex tr:first-child td{border-top:0}
+.ex .no{width:30px;font:11px/2.05 var(--f-mono);color:var(--faint);text-align:right;padding-right:0}
+.ex .t{font:14.5px/1.6 var(--f-en)}
+.ex .exz{width:36%;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.ex .sp{width:34px;padding:5px 4px}
+@media (max-width:560px){.ex tr{display:grid;grid-template-columns:24px minmax(0,1fr) 34px}.ex td{border:0;width:auto}.ex tr+tr{border-top:1px solid var(--line2)}.ex .exz{grid-column:2/3;padding-top:0;width:auto}}
+.t ins{text-decoration:none;background:var(--add);color:var(--add-ink);border-radius:2px;padding:0 2px}
+.t del{text-decoration:none;background:var(--miss);border-radius:2px;padding:0 2px}
+.step{border-left:2px solid var(--line);padding:2px 0 2px 12px;margin:12px 0}
+.en{display:flex;gap:4px;align-items:baseline}
+.en .t{flex:1;min-width:0;font:16px/1.6 var(--f-en)}
+.lk{border-bottom:1.5px dotted var(--accent);cursor:pointer;border-radius:2px}
+.lk:hover{background:var(--accent-weak)}
+.spk{border:1px solid transparent;background:none;cursor:pointer;color:var(--faint);padding:1px 6px;font-size:10px;border-radius:4px;line-height:1.6}
+.spk:hover{color:var(--ink);border-color:var(--line);background:var(--panel)}
+.src{font:13px/1.6 var(--f-en);color:var(--muted);padding:6px 10px;border-left:2px solid var(--line);margin:4px 0;background:var(--head)}
+.src mark{background:var(--hl);color:var(--ink)}
+.note{background:var(--head);border-radius:5px;padding:8px 10px;font-size:13px;white-space:pre-wrap;margin-top:8px}
+
+/* editor */
+#edUsages{display:flex;flex-direction:column;gap:10px}
+.ublock{border:1px solid var(--line);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:var(--head)}
+.uhead,.exs li{display:grid;grid-template-columns:14px minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;align-items:center;width:100%}
+.exs{list-style:none;margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;width:100%}
+.bul{color:var(--faint);text-align:center;font-family:var(--f-mono);font-size:12px}
+.uform{font-weight:600;font-family:var(--f-mono)!important;font-size:13px!important} .exen{font-family:var(--f-en)!important}
+.zhin.auto{color:var(--muted)}
+.x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:16px;line-height:1;padding:4px}
+.x:hover{color:var(--danger)}
+.addex{margin-left:38px}
+@media (max-width:560px){.uhead,.exs li{grid-template-columns:14px minmax(0,1fr) auto}.uhead .uzh,.exs li .exzh{grid-column:2/3}}
+
+dialog{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:min(760px,94vw);padding:18px 20px;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+dialog::backdrop{background:rgba(15,15,20,.45)}
+dialog label,.form label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin:12px 0 4px}
+.empty{color:var(--muted);text-align:center;padding:32px 12px;font-size:13px}
+.cards>.empty{border:1px dashed var(--line);border-radius:var(--r);background:var(--panel)}
+.prac-zh{font-size:21px;font-weight:500;margin:6px 0 14px}
+.state{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:6px;font-size:13px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+ul.hint{padding-left:18px;line-height:1.8}
+ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
+/* touch screens (iPad/phone): 16px fields stop Safari from zooming on focus; larger tap targets */
+@media (pointer:coarse){textarea,input[type=text],input[type=password],select{font-size:16px}.btn{min-height:36px}.x,.spk{min-width:36px;min-height:36px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* etymology additions: morpheme type colours (prefix blue, root amber, suffix teal), split chips, big word */
+:root{--pre:#eef2fd;--pre-l:#c9d6f7;--pre-i:#2547b0;--rt:#fdf4e3;--rt-l:#efd9a7;--rt-i:#8a5300;--suf:#e7f6f3;--suf-l:#b4e0d6;--suf-i:#0f6b63}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pre:#1b2440;--pre-l:#34467a;--pre-i:#a9c1ff;--rt:#362a12;--rt-l:#6b5420;--rt-i:#f5c66b;--suf:#11302b;--suf-l:#245e55;--suf-i:#7fe0cd}}
+:root[data-theme="dark"]{--pre:#1b2440;--pre-l:#34467a;--pre-i:#a9c1ff;--rt:#362a12;--rt-l:#6b5420;--rt-i:#f5c66b;--suf:#11302b;--suf-l:#245e55;--suf-i:#7fe0cd}
+.sw{align-self:center;font:500 12px/1.6 var(--f-ui);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.sw:hover{color:var(--ink);border-color:var(--faint)}
+.hright{margin-left:auto;align-self:center;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hright .sync{margin:0}
+.bar2{padding:8px 14px;border-bottom:1px solid var(--line);background:var(--head)}
+.split{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 0}
+.mp{display:inline-block;font:500 13px/1.65 var(--f-mono);padding:0 6px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);white-space:nowrap}
+[data-m].mp,[data-cyc].mp{cursor:pointer}
+.mp.t-prefix{background:var(--pre);border-color:var(--pre-l);color:var(--pre-i)}
+.mp.t-root{background:var(--rt);border-color:var(--rt-l);color:var(--rt-i)}
+.mp.t-suffix{background:var(--suf);border-color:var(--suf-l);color:var(--suf-i)}
+.mp.unk{border-style:dashed;color:var(--muted);background:none}
+[data-m].mp:hover{filter:brightness(.96);border-color:currentColor}
+.plus{color:var(--faint);margin:0 4px;font:12px var(--f-mono)}
+.legend{display:inline-flex;gap:6px;flex-wrap:wrap;font-weight:400}
+.legend .mp{font-size:11px;line-height:1.5;padding:0 5px}
+.wbig{font:600 26px/1.25 var(--f-en);letter-spacing:-.01em;display:inline-flex;flex-wrap:wrap}
+.wbig .seg{padding:0 1px 2px;border-bottom:3px solid var(--line)}
+.wbig .seg+.seg{margin-left:2px}
+.wbig .t-prefix{border-color:var(--pre-l);color:var(--pre-i)} .wbig .t-root{border-color:var(--rt-l);color:var(--rt-i)} .wbig .t-suffix{border-color:var(--suf-l);color:var(--suf-i)}
+.wbig .unk{border-bottom-style:dashed}
+.mbig{font:600 24px/1.25 var(--f-mono)}
+.mzh{font-size:13px;color:var(--muted)}
+.dt .sm{font-size:12.5px}
+.dt td .split{vertical-align:middle}
+.dt .c-w{width:26%} .dt .c-t{width:64px} .dt .c-cnt{width:60px}
+#anTable .dt td{vertical-align:middle}
+.back{margin-bottom:10px}
+.pv td{vertical-align:middle}
+.pv .mp{margin-right:4px}
+.warn{color:var(--danger);font-size:12.5px;margin-top:6px}
+.ok-mark{color:var(--ok);font-weight:600}
+.q-big{font:600 30px/1.3 var(--f-mono);margin:10px 0 2px}
+.q-big.en{font-family:var(--f-en)}
+.seg-in{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+</style>
+</head>
+<body>
+<header><div class="hbar">
+  <div class="brand"><span class="logo" aria-hidden="true">Et</span><h1>词源拆解本</h1></div>
+  <nav id="nav">
+    <button type="button" data-view="analyze" class="on">拆解单词</button>
+    <button type="button" data-view="words">单词库</button>
+    <button type="button" data-view="morphs">词素库</button>
+    <button type="button" data-view="practice">练习</button>
+    <button type="button" data-view="data">数据</button>
+  </nav>
+  <div class="hright"><a class="sw" href="./">短句拆解本 ↗</a><button type="button" class="sync" id="sync" title="同步设置">读取中…</button></div>
+</div></header>
+
+<main>
+<section class="view" id="v-analyze">
+  <div class="grid">
+    <div class="stack">
+      <div class="panel">
+        <h2>输入单词或句子 <span class="meta"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 拆解</span></h2>
+        <textarea id="anInput" rows="2" placeholder="reminder · 也可以粘贴整句：Thank you for your reminder regarding the revision."></textarea>
+        <div class="row"><button type="button" class="btn primary" id="anBtn">拆解并匹配词素</button></div>
+      </div>
+      <div class="panel tbl">
+        <div class="bar2"><h2 style="margin:0">拆解结果 <span class="legend"><span class="mp t-prefix">前缀</span><span class="mp t-root">词根</span><span class="mp t-suffix">后缀</span><span class="mp unk">未收录</span></span></h2></div>
+        <div id="anTable"><div class="empty">在上方输入单词后点击「拆解」</div></div>
+        <div class="tfoot" id="anFoot" hidden></div>
+      </div>
+      <div class="panel">
+        <h2>最近记录 <span class="meta">最多 30 条</span></h2>
+        <div id="histList"><div class="hint">暂无</div></div>
+      </div>
+    </div>
+    <div id="anSide" class="cards"><div class="empty">点结果里的单词或彩色词素<br>这里会显示它的记录和同根词</div></div>
+  </div>
+</section>
+
+<section class="view" id="v-words" hidden>
+  <div class="lib">
+    <div class="panel tbl">
+      <div class="toolbar">
+        <input type="text" id="wSearch" placeholder="搜索单词 / 释义 / 词素">
+        <button type="button" class="btn primary" id="wNew">＋ 新建</button>
+      </div>
+      <div class="list" id="wList"></div>
+      <div class="tfoot" id="wCount"></div>
+    </div>
+    <div id="wDetail" class="cards"><div class="empty">选择左侧的一个单词</div></div>
+  </div>
+</section>
+
+<section class="view" id="v-morphs" hidden>
+  <div class="lib">
+    <div class="panel tbl">
+      <div class="toolbar">
+        <input type="text" id="mSearch" placeholder="搜索词素 / 含义">
+        <select id="mFilter" style="width:auto"><option value="">全部类型</option><option value="prefix">前缀</option><option value="root">词根</option><option value="suffix">后缀</option></select>
+        <button type="button" class="btn primary" id="mNew">＋ 新建</button>
+      </div>
+      <div class="list" id="mList"></div>
+      <div class="tfoot" id="mCount"></div>
+    </div>
+    <div id="mDetail" class="cards"><div class="empty">选择左侧的一个词素</div></div>
+  </div>
+</section>
+
+<section class="view" id="v-practice" hidden>
+  <div class="panel" style="max-width:720px;margin:0 auto">
+    <h2>练习 <span class="meta">看词素说意思 · 看单词做拆分</span></h2>
+    <div class="row" style="margin-top:0">
+      <select id="pracMode" style="width:auto">
+        <option value="m">看词素 → 说出含义</option>
+        <option value="w">看单词 → 拆分并说出含义</option>
+      </select>
+      <button type="button" class="btn" id="pracNext">换一题</button>
+    </div>
+    <div id="pracBox"></div>
+  </div>
+</section>
+
+<section class="view" id="v-data" hidden>
+  <div class="panel" style="max-width:720px;margin:0 auto">
+    <h2>GitHub 同步 <span class="meta">与短句拆解本共用令牌和仓库</span></h2>
+    <p class="hint">数据保存在你 GitHub 私有仓库里的 etymology.json（和短句的 phrases.json 放在同一个仓库）。这台设备上如果已经在短句拆解本里连接过，这里会自动连上，不用再填。没网时也能用，联网后自动上传。</p>
+    <p id="ghState" class="state"></p>
+    <form class="form" id="ghForm" autocomplete="off">
+      <label for="ghOwner">GitHub 用户名</label>
+      <input type="text" id="ghOwner" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="your-name">
+      <label for="ghRepo">数据仓库名（私有仓库）</label>
+      <input type="text" id="ghRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="phrase-data">
+      <label for="ghToken">访问令牌（只保存在这台设备上）</label>
+      <input type="password" id="ghToken" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+      <div class="row">
+        <button type="submit" class="btn primary">连接并同步</button>
+        <button type="button" class="btn" id="ghSyncNow">立即同步</button>
+        <button type="button" class="btn danger" id="ghOff">在这台设备上断开</button>
+      </div>
+    </form>
+    <h2 class="sec">起步词素</h2>
+    <p class="hint">导入约 90 个最常见的前缀、词根和后缀（含中文含义和来源语言），拆解时就能先认出大部分结构。已经有的不会重复，导入后可以随意修改。</p>
+    <div class="row"><button type="button" class="btn" id="starterBtn">导入常用词素</button></div>
+    <h2 class="sec">备份 / 迁移</h2>
+    <p class="hint">GitHub 会保留每一次修改的历史。导入会和现有数据合并，同一条记录以较新的版本为准。</p>
+    <div class="row">
+      <button type="button" class="btn" id="exportBtn">导出备份 (.json)</button>
+      <label class="btn">导入备份<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+    </div>
+    <h2 class="sec">写法说明</h2>
+    <ul class="hint">
+      <li><b>re + mind + er</b>：单词的拆分用 + 隔开，每段会自动对应到词素库</li>
+      <li><b>re-</b> / <b>-er</b>：新建词素时带连字符，会自动识别为前缀 / 后缀</li>
+      <li><b>spect, spic</b>：变体用逗号隔开，拆解时每种写法都能认出来</li>
+      <li><b>English | 中文</b>：例句每行一句，用竖线隔开中文</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<dialog id="wEd">
+  <form id="wForm">
+    <h2 id="wHead" style="font-size:16px">整理单词</h2>
+    <label for="wWord">单词</label>
+    <input type="text" id="wWord" autocapitalize="off" spellcheck="false" placeholder="reminder">
+    <label for="wSplit">拆分（用 + 隔开）</label>
+    <div class="seg-in"><input type="text" id="wSplit" autocapitalize="off" spellcheck="false" placeholder="re + mind + er" style="flex:1"><button type="button" class="btn sm" id="wAuto">自动拆分</button></div>
+    <div id="wPrev"></div>
+    <label for="wZh">中文释义</label>
+    <input type="text" id="wZh" placeholder="提醒；提示物">
+    <label for="wPos">词性</label>
+    <input type="text" id="wPos" placeholder="n.">
+    <label for="wEx">例句（每行一句：English | 中文）</label>
+    <textarea id="wEx" rows="3" placeholder="Thank you for the reminder. | 谢谢提醒。"></textarea>
+    <label for="wNote">备注</label>
+    <textarea id="wNote" rows="2"></textarea>
+    <div class="row" style="justify-content:space-between">
+      <button type="button" class="btn danger" id="wDel">删除</button>
+      <span><button type="button" class="btn" id="wCancel">取消</button> <button type="submit" class="btn primary">保存</button></span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="mEd" style="width:min(560px,94vw)">
+  <form id="mForm">
+    <h2 id="mHead" style="font-size:16px">整理词素</h2>
+    <label for="mForm_">形式（前缀写 re-，后缀写 -er）</label>
+    <input type="text" id="mForm_" autocapitalize="off" spellcheck="false" placeholder="spect">
+    <label for="mType">类型</label>
+    <select id="mType"><option value="prefix">前缀</option><option value="root">词根</option><option value="suffix">后缀</option></select>
+    <label for="mVar">变体（逗号隔开）</label>
+    <input type="text" id="mVar" autocapitalize="off" spellcheck="false" placeholder="spec, spic">
+    <label for="mZh">含义</label>
+    <input type="text" id="mZh" placeholder="看">
+    <label for="mLang">来源语言</label>
+    <select id="mLang"><option>拉丁语</option><option>希腊语</option><option>古英语</option><option>法语</option><option>其他</option></select>
+    <label for="mEtym">词源说明</label>
+    <input type="text" id="mEtym" placeholder="拉丁语 specere「看」">
+    <label for="mNote">备注</label>
+    <textarea id="mNote" rows="2"></textarea>
+    <div class="row" style="justify-content:space-between">
+      <button type="button" class="btn danger" id="mDel">删除</button>
+      <span><button type="button" class="btn" id="mCancel">取消</button> <button type="submit" class="btn primary">保存</button></span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg" style="width:min(420px,92vw)">
+  <p id="confirmMsg" style="margin-top:0"></p>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="cNo">取消</button><button type="button" class="btn primary" id="cYes">确定</button></div>
+</dialog>
+
+<script>
+{
+/* ---------- state & helpers ---------- */
+const S = { morphemes: [], words: [], deleted: {}, history: [], ready: false };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const now = () => new Date().toISOString();
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = s => String(s ?? '').replace(/[\s　]+/g, ' ').trim();
+const bare = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '');
+const fmtD = s => s ? String(s).slice(0, 10) : '—';
+const TYPES = { prefix: '前缀', root: '词根', suffix: '后缀' };
+const PH = { prefix: 0, root: 1, suffix: 2 };
+const getM = id => id ? S.morphemes.find(m => m.id === id) : null;
+const getW = id => S.words.find(w => w.id === id);
+const findW = word => S.words.find(w => w.word.toLowerCase() === String(word).toLowerCase());
+const disp = m => m.type === 'prefix' ? m.form + '-' : m.type === 'suffix' ? '-' + m.form : m.form;
+const formsOf = m => [...new Set([m.form, ...(m.variants || [])].map(bare).filter(Boolean))];
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+function ask(msg){ return new Promise(res => { $('#confirmMsg').textContent = msg; const d = $('#confirmDlg'); d.showModal();
+  $('#cYes').onclick = () => { d.close(); res(true); }; $('#cNo').onclick = () => { d.close(); res(false); }; }); }
+function setSync(text, cls){ const s = $('#sync'); s.textContent = text; s.className = 'sync ' + (cls || ''); }
+function speak(text){ try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.speak(u); } catch(e){} }
+function normM(m){ return { id: m.id || uid(), form: bare(m.form), type: PH[m.type] != null ? m.type : 'root', variants: (m.variants || []).map(bare).filter(Boolean),
+  zh: m.zh || '', lang: m.lang || '', etym: m.etym || '', note: m.note || '', created: m.created || now(), updated: m.updated || now() }; }
+function normW(w){ return { id: w.id || uid(), word: clean(w.word), parts: (w.parts || []).filter(x => x && x.text).map(x => ({ text: String(x.text), mid: x.mid || null })),
+  zh: w.zh || '', pos: w.pos || '', ex: (w.ex || []).filter(x => x && x.en).map(x => ({ en: x.en, zh: x.zh || '' })), note: w.note || '', created: w.created || now(), updated: w.updated || now() }; }
+
+/* ---------- splitting ----------
+   Every written form (form + variants, 2+ letters) of every morpheme is indexed. A word is split by dynamic programming
+   over (position, zone): zones run prefix → root → suffix, so a prefix can't follow a root and a suffix can't precede one.
+   Cost: 10 per letter no morpheme covers, 1 per morpheme; letters left over become one dashed "未收录" piece. */
+let VIDX = new Map();
+function reindex(){
+  VIDX = new Map();
+  for (const m of S.morphemes) for (const v of formsOf(m)) if (v.length >= 2){ if (!VIDX.has(v)) VIDX.set(v, []); VIDX.get(v).push(m); }
+}
+function autoSplit(word){
+  const w = word.toLowerCase(), n = w.length;
+  if (!n) return [];
+  const best = Array.from({ length: n + 1 }, () => [null, null, null]);
+  best[0][0] = { c: 0 };
+  const relax = (j, q, c, from) => { if (!best[j][q] || c < best[j][q].c) best[j][q] = { c, ...from }; };
+  for (let i = 0; i < n; i++) for (let p = 0; p < 3; p++){
+    const b = best[i][p]; if (!b) continue;
+    relax(i + 1, Math.max(p, 1), b.c + 10, { pi: i, pp: p, m: null });
+    for (let L = 2; L <= Math.min(16, n - i); L++){
+      const ms = VIDX.get(w.slice(i, i + L)); if (!ms) continue;
+      for (const m of ms){ const q = PH[m.type]; if (q < p) continue; relax(i + L, q, b.c + 1 + (i + L === n && m.type === 'prefix' ? 5 : 0), { pi: i, pp: p, m }); }
+    }
+  }
+  let ep = 0; for (let p = 1; p < 3; p++) if (best[n][p] && (!best[n][ep] || best[n][p].c < best[n][ep].c)) ep = p;
+  const parts = []; let j = n, p = ep;
+  while (j > 0){ const b = best[j][p]; parts.unshift({ text: word.slice(b.pi, j), mid: b.m ? b.m.id : null }); j = b.pi; p = b.pp; }
+  return parts.reduce((a, x) => { const l = a[a.length - 1]; if (l && !l.mid && !x.mid) l.text += x.text; else a.push({ ...x }); return a; }, []);
+}
+const splitOf = word => { const w = findW(word); return w ? w.parts : autoSplit(word); };
+function partsHTML(parts){
+  return '<span class="split">' + parts.map(x => { const m = getM(x.mid);
+    return m ? `<span class="mp t-${m.type}" data-m="${m.id}" title="${esc(disp(m) + ' ' + m.zh)}">${esc(x.text)}</span>` : `<span class="mp unk" title="未收录">${esc(x.text)}</span>`;
+  }).join('<span class="plus">+</span>') + '</span>';
+}
+const meaningOf = parts => parts.map(x => getM(x.mid)?.zh?.split(/[；;，,]/)[0] || '?').join(' + ');
+const bigWord = parts => `<span class="wbig">${parts.map(x => { const m = getM(x.mid); return `<span class="seg ${m ? 't-' + m.type : 'unk'}">${esc(x.text)}</span>`; }).join('')}</span>`;
+function wordsWith(mid){ return S.words.filter(w => w.parts.some(x => x.mid === mid)).sort((a, b) => a.word.localeCompare(b.word)); }
+
+/* ---------- storage: one JSON file (etymology.json) in the same private GitHub repo as 短句拆解本 ----------
+   Shares the GitHub settings (cn.github) with that page, since both live on the same site. Local copy first, push after
+   a short pause; deletions leave tombstones; on a write conflict the two copies merge per record, newer wins. */
+const LS = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const CFG_KEY = 'cn.github', CACHE_KEY = 'ety.cache', FILE = 'etymology.json';
+let GH = LS.get(CFG_KEY);
+let sha = null, etag = null, dirty = false, rev = 0, busy = false, again = false, pushTimer = null, lastErr = '';
+const snap = () => ({ morphemes: S.morphemes, words: S.words, deleted: S.deleted, history: S.history });
+function saveCache(){ if (!LS.set(CACHE_KEY, { ...snap(), dirty, sha })) toast('这台设备的存储空间不足'); }
+function loadCache(){
+  const c = LS.get(CACHE_KEY); if (!c) return;
+  S.morphemes = (c.morphemes || []).map(normM); S.words = (c.words || []).map(normW); S.deleted = c.deleted || {}; S.history = c.history || [];
+  dirty = !!c.dirty; sha = c.sha || null;
+}
+const b64e = str => { const b = new TextEncoder().encode(str); let o = ''; for (let i = 0; i < b.length; i += 0x8000) o += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(o); };
+const b64d = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const repoURL = () => `${GH.api || 'https://api.github.com'}/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}`;
+function gh(path, method = 'GET', body = null, headers = {}){
+  return fetch(repoURL() + path, { method, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    body: body ? JSON.stringify(body) : undefined });
+}
+function httpErr(r){ return { msg: { 401: '令牌无效或已过期', 403: '令牌没有这个仓库的读写权限（Contents 需要 Read and write）', 404: '找不到这个仓库，或令牌没有访问它的权限' }[r.status] || `GitHub 返回错误 ${r.status}` }; }
+async function pull(){
+  const r = await gh('/contents/' + FILE, 'GET', null, etag ? { 'If-None-Match': etag } : {});
+  if (r.status === 304) return null;
+  if (r.status === 404){ const repo = await gh(''); if (!repo.ok) throw httpErr(repo); sha = null; etag = null; return { morphemes: [], words: [], deleted: {}, history: [], missing: true }; }
+  if (!r.ok) throw httpErr(r);
+  const j = await r.json();
+  let text = j.content ? b64d(j.content) : '';
+  if (!text && j.size){ const raw = await gh('/contents/' + FILE, 'GET', null, { Accept: 'application/vnd.github.raw+json' }); if (!raw.ok) throw httpErr(raw); text = await raw.text(); }
+  sha = j.sha; etag = r.headers.get('ETag');
+  let d = {}; try { d = text ? JSON.parse(text) : {}; } catch(e){ throw { msg: 'etymology.json 的格式坏了，请在 GitHub 上恢复上一个版本' }; }
+  return { morphemes: (d.morphemes || []).map(normM), words: (d.words || []).map(normW), deleted: d.deleted || {}, history: d.history || [] };
+}
+function merge(a, b){
+  const deleted = { ...(b.deleted || {}) };
+  for (const [id, t] of Object.entries(a.deleted || {})) if (!deleted[id] || deleted[id] < t) deleted[id] = t;
+  const out = { deleted };
+  for (const k of ['morphemes', 'words']){
+    const map = new Map();
+    for (const r of [...b[k], ...a[k]]){ const o = map.get(r.id); if (!o || String(r.updated) > String(o.updated)) map.set(r.id, r); }
+    out[k] = [...map.values()].filter(r => !(deleted[r.id] && deleted[r.id] >= String(r.updated)));
+  }
+  const seen = new Set();
+  out.history = [...a.history, ...b.history].filter(h => h && h.text).sort((x, y) => String(y.time).localeCompare(String(x.time))).filter(h => !seen.has(h.text) && seen.add(h.text)).slice(0, 30);
+  return out;
+}
+function badge(){
+  if (!GH?.token) return setSync('只存在本机 · 点此设置同步', 'bad');
+  if (lastErr) return setSync(dirty ? '未同步 · 点此查看' : '同步出错 · 点此查看', 'bad');
+  setSync(dirty ? '等待同步…' : '已同步', dirty ? '' : 'ok');
+}
+async function sync(){
+  if (!GH?.token) return badge();
+  if (busy){ again = true; return; }
+  busy = true; clearTimeout(pushTimer); setSync('同步中…');
+  try {
+    for (let tries = 0; ; tries++){
+      const remote = await pull();
+      if (remote){
+        const m = dirty ? merge(snap(), remote) : remote;
+        const changed = JSON.stringify([m.morphemes, m.words]) !== JSON.stringify([S.morphemes, S.words]);
+        const histChanged = JSON.stringify(m.history) !== JSON.stringify(S.history);
+        Object.assign(S, { morphemes: m.morphemes, words: m.words, deleted: m.deleted, history: m.history });
+        if (remote.missing && (S.morphemes.length || S.words.length || S.history.length)){ dirty = true; rev++; }
+        saveCache();
+        if (changed) refreshAll();
+        if (histChanged) renderHist();
+      }
+      if (!dirty) break;
+      const at = rev;
+      const file = JSON.stringify({ app: 'etymology-notebook', version: 1, updated: now(), ...snap() }, null, 1);
+      const body = { message: '更新词源 ' + new Date().toLocaleString('zh-CN'), content: b64e(file) };
+      if (sha) body.sha = sha;
+      const r = await gh('/contents/' + FILE, 'PUT', body);
+      if ((r.status === 409 || r.status === 422) && tries < 3){ etag = null; continue; }
+      if (!r.ok) throw httpErr(r);
+      sha = (await r.json()).content.sha; etag = null;
+      if (rev === at) dirty = false;
+      saveCache();
+      break;
+    }
+    lastErr = '';
+  } catch(e){ lastErr = e.msg || '连不上 GitHub，联网后会自动重试'; }
+  finally {
+    busy = false; badge(); renderGhState();
+    if (again){ again = false; pushTimer = setTimeout(sync, 300); }
+    else if (dirty && !lastErr) pushTimer = setTimeout(sync, 1500);
+  }
+}
+function changed(){ rev++; dirty = true; saveCache(); badge(); if (GH?.token){ clearTimeout(pushTimer); pushTimer = setTimeout(sync, 1500); } }
+function saveRec(kind, r){ const a = S[kind], i = a.findIndex(x => x.id === r.id); if (i >= 0) a[i] = r; else a.push(r); delete S.deleted[r.id]; changed(); refreshAll(); }
+function delRec(kind, id){ S[kind] = S[kind].filter(x => x.id !== id); S.deleted[id] = now(); changed(); refreshAll(); }
+
+function renderGhState(){
+  const el = $('#ghState');
+  if (GH?.token){
+    el.innerHTML = `<b>已连接</b> ${esc(GH.owner)}/${esc(GH.repo)}` + (lastErr ? ` · <span style="color:var(--danger)">${esc(lastErr)}</span>` : (dirty ? ' · 有修改等待上传' : ' · 已是最新'));
+    $('#ghToken').placeholder = '已保存（重新输入可替换）';
+  } else {
+    el.innerHTML = '<span style="color:var(--danger)">还没有连接 GitHub。</span>现在的修改只存在这台设备上。';
+    $('#ghToken').placeholder = 'github_pat_…';
+  }
+  if (document.activeElement !== $('#ghOwner')) $('#ghOwner').value = GH?.owner || 'zhengxr566';
+  if (document.activeElement !== $('#ghRepo')) $('#ghRepo').value = GH?.repo || 'phrase-data';
+  $('#ghSyncNow').hidden = $('#ghOff').hidden = !GH?.token;
+}
+$('#ghForm').onsubmit = async e => {
+  e.preventDefault();
+  const owner = clean($('#ghOwner').value), repo = clean($('#ghRepo').value) || 'phrase-data';
+  const token = $('#ghToken').value.trim() || GH?.token;
+  if (!owner || !token){ toast('请填写 GitHub 用户名和访问令牌'); return; }
+  const moved = !GH || GH.owner !== owner || GH.repo !== repo;
+  GH = { ...(GH || {}), owner, repo, token }; LS.set(CFG_KEY, GH); $('#ghToken').value = '';
+  if (moved){ sha = null; etag = null; if (S.morphemes.length || S.words.length){ dirty = true; rev++; } }
+  await sync(); toast(lastErr || '已连接，开始同步');
+};
+$('#ghSyncNow').onclick = async () => { etag = null; await sync(); toast(lastErr || '已同步'); };
+$('#ghOff').onclick = async () => {
+  if (!(await ask('在这台设备上断开 GitHub？这台设备会忘记令牌（短句拆解本也会一起断开），已经上传的数据不受影响。'))) return;
+  GH = null; LS.del(CFG_KEY); lastErr = ''; badge(); renderGhState();
+};
+
+/* ---------- cards ---------- */
+function wordCard(w, opts = {}){
+  const saved = !!w.id;
+  const rows = w.parts.map(x => { const m = getM(x.mid);
+    return m ? `<tr class="link" data-m="${m.id}"><td><span class="mp t-${m.type}">${esc(x.text)}</span></td><td class="sm">${TYPES[m.type]}</td><td>${esc(m.zh) || '<span class="hint">—</span>'}</td><td class="s sm">${esc(m.etym || m.lang)}</td></tr>`
+      : `<tr><td><span class="mp unk">${esc(x.text)}</span></td><td class="sm" style="color:var(--faint)">未收录</td><td colspan="2"><button type="button" class="btn sm" data-newm="${esc(x.text)}">＋ 新建词素</button></td></tr>`; }).join('');
+  const roots = w.parts.map(x => getM(x.mid)).filter(m => m && m.type === 'root').map(m => m.id);
+  const fam = S.words.filter(o => o.id !== w.id && o.parts.some(x => roots.includes(x.mid)));
+  const re = new RegExp('\\b(' + w.word.replace(/[^\w]/g, '') + '\\w*)', 'gi');
+  const ex = (w.ex || []).map((x, i) => `<tr><td class="no">${i + 1}</td><td class="t">${esc(x.en).replace(re, '<b>$1</b>')}</td><td class="exz">${esc(x.zh)}</td><td class="sp"><button type="button" class="spk" data-speak="${esc(x.en)}" aria-label="朗读">▶</button></td></tr>`).join('');
+  return `<div class="card">
+    <div class="rec-h"><div><div class="rec-k">Word · ${saved ? esc(w.id) : '未收录'}</div>${bigWord(w.parts)} <button type="button" class="spk" data-speak="${esc(w.word)}" aria-label="朗读">▶</button></div>
+      <span class="rec-a">${saved ? `<button type="button" class="btn sm" data-editw="${w.id}">编辑</button>` : `<button type="button" class="btn sm primary" data-neww="${esc(w.word)}">整理为新单词</button>`}</span></div>
+    <dl class="props">
+      <dt>释义</dt><dd style="font-family:var(--f-ui);font-size:13px">${saved ? (esc([w.pos, w.zh].filter(Boolean).join(' ')) || '—') : `<span style="color:var(--muted)">按词素推测：${esc(meaningOf(w.parts))}</span>`}</dd>
+      <dt>拆分</dt><dd>${partsHTML(w.parts)}</dd>
+      ${saved ? `<dt>更新</dt><dd>${fmtD(w.updated)}<span style="color:var(--faint)"> · 创建 ${fmtD(w.created)}</span></dd>` : ''}
+    </dl>
+    <div class="cbody">
+      <div class="sec" style="margin-top:14px">词素</div>
+      <div class="ug"><table class="dt"><colgroup><col style="width:24%"><col class="c-t"><col><col style="width:30%"></colgroup><tbody>${rows || '<tr><td class="hint">没有拆分</td></tr>'}</tbody></table></div>
+      ${ex ? `<div class="sec">例句</div><div class="ug"><table class="ex"><tbody>${ex}</tbody></table></div>` : ''}
+      ${w.note ? `<div class="sec">备注</div><div class="note">${esc(w.note)}</div>` : ''}
+      ${fam.length ? `<div class="sec">同根词 · ${fam.length}</div><div class="ug"><table class="dt"><tbody>${fam.slice(0, 20).map(o => `<tr class="link" data-w="${o.id}"><td class="n">${esc(o.word)}</td><td>${partsHTML(o.parts)}</td><td class="s sm">${esc(o.zh)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    </div>
+  </div>`;
+}
+function morphCard(m){
+  const fam = wordsWith(m.id);
+  return `<div class="card">
+    <div class="rec-h"><div><div class="rec-k">${m.type} · ${esc(m.id)}</div><div class="mbig"><span class="mp t-${m.type}" style="font-size:inherit;line-height:1.3;padding:0 8px">${esc(disp(m))}</span></div></div>
+      <span class="rec-a"><button type="button" class="btn sm" data-editm="${m.id}">编辑</button></span></div>
+    <dl class="props">
+      <dt>含义</dt><dd style="font-family:var(--f-ui);font-size:13px">${esc(m.zh) || '—'}</dd>
+      <dt>类型</dt><dd>${TYPES[m.type]}</dd>
+      <dt>写法</dt><dd><div class="chips">${formsOf(m).map(v => `<span class="chip">${esc(v)}</span>`).join('')}</div></dd>
+      <dt>来源</dt><dd style="font-family:var(--f-ui);font-size:13px">${esc([m.lang, m.etym].filter(Boolean).join(' · ')) || '—'}</dd>
+      <dt>更新</dt><dd>${fmtD(m.updated)}</dd>
+    </dl>
+    <div class="cbody">
+      ${m.note ? `<div class="sec">备注</div><div class="note">${esc(m.note)}</div>` : ''}
+      <div class="sec" style="margin-top:14px">词族 · ${fam.length} 个单词</div>
+      ${fam.length ? `<div class="ug"><table class="dt"><tbody>${fam.map(o => `<tr class="link" data-w="${o.id}"><td class="n">${esc(o.word)}</td><td>${partsHTML(o.parts)}</td><td class="s sm">${esc(o.zh)}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="hint">单词库里还没有含这个词素的单词</div>'}
+    </div>
+  </div>`;
+}
+
+/* ---------- analyze ---------- */
+const STOP = new Set('the and for you your our their his her its with that this these those from have has had was were are will would could should been being into onto than then them they there which what when where who whom why how not but any all can may might must shall did does done also just very only such some more most much many each other about over under upon after before again here off out own same too yet nor because while during between through against without within'.split(' '));
+let cur = '', rows = [], side = [], rowSel = -1;
+function analyze(text, addHist = true){
+  text = clean(text); cur = text;
+  let toks = text.match(/[A-Za-z]+/g) || [];
+  if (toks.length > 1) toks = toks.filter(t => t.length >= 3 && !STOP.has(t.toLowerCase()));
+  const seen = new Set(); toks = toks.filter(t => { const k = t.toLowerCase(); return !seen.has(k) && seen.add(k); });
+  rows = toks.map(t => { const w = findW(t); return w ? { w } : { w: { word: t.toLowerCase(), parts: autoSplit(t.toLowerCase()), ex: [] } }; });
+  if (!rows.length){ $('#anTable').innerHTML = '<div class="empty">在上方输入单词后点击「拆解」</div>'; $('#anFoot').hidden = true; return; }
+  const known = rows.filter(r => r.w.id).length, mcount = new Set(rows.flatMap(r => r.w.parts.map(x => x.mid).filter(Boolean))).size;
+  $('#anTable').innerHTML = `<div class="list"><table class="dt"><colgroup><col class="c-w"><col><col style="width:30%"><col style="width:78px"></colgroup>
+    <thead><tr><th>单词</th><th>拆分</th><th class="s">含义</th><th>状态</th></tr></thead><tbody>`
+    + rows.map((r, i) => `<tr class="item ${i === rowSel ? 'on' : ''}" data-row="${i}" tabindex="0"><td class="n">${esc(r.w.word)}</td><td>${partsHTML(r.w.parts)}</td><td class="s sm">${esc(r.w.id ? r.w.zh : meaningOf(r.w.parts))}</td><td>${r.w.id ? '<span class="pill live">已收录</span>' : '<span class="pill">新</span>'}</td></tr>`).join('')
+    + '</tbody></table></div>';
+  $('#anFoot').hidden = false;
+  $('#anFoot').innerHTML = `<span>${rows.length} 个单词 · ${known} 个已收录</span><span>认出 ${mcount} 个词素</span>`;
+  if (addHist){
+    S.history = [{ text, time: now() }, ...S.history.filter(h => h.text !== text)].slice(0, 30);
+    renderHist(); changed();
+    selectRow(0);
+  }
+}
+function selectRow(i){
+  rowSel = i; side = rows[i] ? [{ k: 'row', i }] : [];
+  document.querySelectorAll('#anTable tr[data-row]').forEach(t => t.classList.toggle('on', +t.dataset.row === i));
+  renderSide();
+}
+function renderSide(){
+  const top = side[side.length - 1];
+  let html = '';
+  if (top){
+    if (top.k === 'row' && rows[top.i]){ const r = rows[top.i]; html = wordCard(r.w.id ? (getW(r.w.id) || r.w) : r.w); }
+    else if (top.k === 'w' && getW(top.id)) html = wordCard(getW(top.id));
+    else if (top.k === 'm' && getM(top.id)) html = morphCard(getM(top.id));
+  }
+  $('#anSide').innerHTML = html ? (side.length > 1 ? '<div><button type="button" class="btn sm back" data-back>← 返回</button></div>' : '') + html
+    : '<div class="empty">点结果里的单词或彩色词素<br>这里会显示它的记录和同根词</div>';
+}
+function renderHist(){
+  $('#histList').innerHTML = S.history.length ? S.history.map((h, i) => `<div class="hist" data-hist="${i}" title="${esc(h.text)}"><span class="ht">${esc(h.text)}</span><span class="d">${fmtD(h.time)}</span></div>`).join('') : '<div class="hint">暂无</div>';
+}
+$('#anBtn').onclick = () => analyze($('#anInput').value);
+$('#anInput').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); analyze($('#anInput').value); } });
+
+/* ---------- libraries ---------- */
+let selW = null, selM = null;
+function renderWords(){
+  const q = clean($('#wSearch').value).toLowerCase();
+  const list = S.words.filter(w => !q || [w.word, w.zh, w.parts.map(x => x.text + ' ' + (getM(x.mid)?.zh || '')).join(' ')].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+  $('#wList').innerHTML = list.length ? `<table class="dt"><colgroup><col class="c-w"><col><col class="c-s" style="width:28%"><col class="c-d"></colgroup>
+      <thead><tr><th>单词</th><th>拆分</th><th class="c-s">释义</th><th>更新</th></tr></thead><tbody>`
+    + list.map(w => `<tr class="item ${w.id === selW ? 'on' : ''}" data-wsel="${w.id}" tabindex="0"><td class="n">${esc(w.word)}</td><td>${partsHTML(w.parts)}</td><td class="s sm">${esc(w.zh)}</td><td class="d">${fmtD(w.updated)}</td></tr>`).join('') + '</tbody></table>'
+    : `<div class="empty">${q ? '没有结果' : '还没有单词。在「拆解单词」里输入单词，点「整理为新单词」。'}</div>`;
+  $('#wCount').innerHTML = `<span>${list.length}${q ? ' / ' + S.words.length : ''} 个单词</span><span>按更新时间排序</span>`;
+  const w = getW(selW); $('#wDetail').innerHTML = w ? wordCard(w) : '<div class="empty">选择左侧的一个单词</div>';
+}
+function renderMorphs(){
+  const q = clean($('#mSearch').value).toLowerCase(), f = $('#mFilter').value;
+  const cnt = new Map(); for (const w of S.words) for (const x of w.parts) if (x.mid) cnt.set(x.mid, (cnt.get(x.mid) || 0) + 1);
+  const list = S.morphemes.filter(m => (!f || m.type === f) && (!q || [m.form, ...m.variants, m.zh, m.etym].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => PH[a.type] - PH[b.type] || a.form.localeCompare(b.form));
+  $('#mList').innerHTML = list.length ? `<table class="dt"><colgroup><col style="width:22%"><col class="c-t"><col><col class="c-cnt"></colgroup>
+      <thead><tr><th>词素</th><th>类型</th><th>含义</th><th class="num">单词</th></tr></thead><tbody>`
+    + list.map(m => `<tr class="item ${m.id === selM ? 'on' : ''}" data-msel="${m.id}" tabindex="0"><td><span class="mp t-${m.type}">${esc(disp(m))}</span></td><td class="sm">${TYPES[m.type]}</td><td class="sm">${esc(m.zh)}<span style="color:var(--faint)">${m.variants.length ? ' · ' + esc(m.variants.join(', ')) : ''}</span></td><td class="num">${cnt.get(m.id) || 0}</td></tr>`).join('') + '</tbody></table>'
+    : `<div class="empty">${q || f ? '没有结果' : '还没有词素。可以在「数据」页导入常用词素，或点「＋ 新建」。'}</div>`;
+  $('#mCount').innerHTML = `<span>${list.length}${q || f ? ' / ' + S.morphemes.length : ''} 个词素</span><span>前缀 ${S.morphemes.filter(m => m.type === 'prefix').length} · 词根 ${S.morphemes.filter(m => m.type === 'root').length} · 后缀 ${S.morphemes.filter(m => m.type === 'suffix').length}</span>`;
+  const m = getM(selM); $('#mDetail').innerHTML = m ? morphCard(m) : '<div class="empty">选择左侧的一个词素</div>';
+}
+$('#wSearch').oninput = renderWords;
+$('#mSearch').oninput = renderMorphs;
+$('#mFilter').onchange = renderMorphs;
+$('#wNew').onclick = () => openW(null, {});
+$('#mNew').onclick = () => openM(null, {});
+
+/* ---------- word editor ---------- */
+const wEd = $('#wEd'); let edW = null;
+function cands(t, i, n){
+  const b = bare(t); if (!b) return [];
+  const pref = n > 1 && i === 0 ? 'prefix' : n > 1 && i === n - 1 ? 'suffix' : 'root';
+  return S.morphemes.filter(m => formsOf(m).includes(b)).sort((x, y) => (y.type === pref) - (x.type === pref) || (y.type === 'root') - (x.type === 'root'));
+}
+function edParts(){
+  const pieces = $('#wSplit').value.split('+').map(clean).filter(Boolean);
+  return pieces.map((t, i) => { const c = cands(t, i, pieces.length);
+    let mid = edW.picks[i] && edW.picks[i].t === t && c.some(m => m.id === edW.picks[i].mid) ? edW.picks[i].mid : (c[0]?.id || null);
+    edW.picks[i] = { t, mid }; return { text: t, mid, n: c.length }; });
+}
+function renderPrev(){
+  const parts = edParts(), word = clean($('#wWord').value);
+  const joined = parts.map(x => x.text).join('');
+  $('#wPrev').innerHTML = parts.length ? `<div class="ug pv"><table class="dt"><colgroup><col style="width:24%"><col><col style="width:40%"></colgroup><tbody>`
+    + parts.map((x, i) => { const m = getM(x.mid);
+      return `<tr><td class="sm" style="font-family:var(--f-mono)">${esc(x.text)}</td><td>${m ? `<span class="mp t-${m.type}" ${x.n > 1 ? `data-cyc="${i}" title="点击切换（${x.n} 个同形词素）"` : ''}>${esc(disp(m))}${x.n > 1 ? ' ▾' : ''}</span><span class="sm" style="color:var(--muted)">${TYPES[m.type]}</span>` : `<button type="button" class="btn sm" data-newm="${esc(x.text)}" data-pos="${i}/${parts.length}">＋ 新建词素</button>`}</td><td class="sm">${m ? esc(m.zh) : '<span style="color:var(--faint)">未收录</span>'}</td></tr>`; }).join('')
+    + '</tbody></table></div>' + (word && bare(joined) !== bare(word) ? `<div class="warn">拆分拼起来是「${esc(joined)}」，和单词不完全一致（有省略或变化的字母时可以忽略）</div>` : '')
+    : '';
+}
+function openW(w, o = {}){
+  edW = { id: w?.id || null, picks: (w?.parts || []).map(x => ({ t: x.text, mid: x.mid })) };
+  $('#wHead').textContent = w ? '编辑单词' : '整理新单词';
+  $('#wWord').value = w?.word ?? o.word ?? '';
+  const parts = w ? w.parts : (o.word ? autoSplit(o.word) : []);
+  if (!w) edW.picks = parts.map(x => ({ t: x.text, mid: x.mid }));
+  $('#wSplit').value = parts.map(x => x.text).join(' + ');
+  $('#wZh').value = w?.zh || ''; $('#wPos').value = w?.pos || ''; $('#wNote').value = w?.note || '';
+  $('#wEx').value = (w?.ex || []).map(x => x.en + (x.zh ? ' | ' + x.zh : '')).join('\n');
+  $('#wDel').style.visibility = w ? 'visible' : 'hidden';
+  renderPrev(); wEd.showModal();
+}
+$('#wSplit').oninput = renderPrev;
+$('#wWord').oninput = renderPrev;
+$('#wAuto').onclick = () => { const p = autoSplit(clean($('#wWord').value)); edW.picks = p.map(x => ({ t: x.text, mid: x.mid })); $('#wSplit').value = p.map(x => x.text).join(' + '); renderPrev(); };
+$('#wCancel').onclick = () => wEd.close();
+$('#wForm').onsubmit = e => {
+  e.preventDefault();
+  const word = clean($('#wWord').value); if (!word){ toast('请填写单词'); return; }
+  const dup = findW(word); if (dup && dup.id !== edW.id){ toast('单词库里已经有「' + dup.word + '」'); return; }
+  const old = getW(edW.id);
+  const w = normW({ ...(old || {}), id: edW.id || uid(), word, parts: edParts().map(x => ({ text: x.text, mid: x.mid })),
+    zh: clean($('#wZh').value), pos: clean($('#wPos').value), note: $('#wNote').value.trim(),
+    ex: $('#wEx').value.split('\n').map(l => { const [en, zh] = l.split(/\s*[|｜]\s*/); return { en: clean(en), zh: clean(zh) }; }).filter(x => x.en),
+    created: old?.created || now(), updated: now() });
+  saveRec('words', w); selW = w.id; wEd.close(); toast('已保存');
+};
+$('#wDel').onclick = async () => {
+  const w = getW(edW.id); if (!w) return; wEd.close();
+  if (!(await ask(`删除「${w.word}」？（GitHub 的修改历史里还能找回）`))) return wEd.showModal();
+  selW = null; delRec('words', w.id); toast('已删除');
+};
+
+/* ---------- morpheme editor ---------- */
+const mEd = $('#mEd'); let edM = null;
+function openM(m, o = {}){
+  edM = { id: m?.id || null, fromWord: !!o.fromWord };
+  $('#mHead').textContent = m ? '编辑词素' : '整理新词素';
+  $('#mForm_').value = m ? disp(m) : (o.form || '');
+  $('#mType').value = m?.type || o.type || 'root';
+  $('#mVar').value = (m?.variants || []).join(', ');
+  $('#mZh').value = m?.zh || ''; $('#mLang').value = m?.lang || '拉丁语'; $('#mEtym').value = m?.etym || ''; $('#mNote').value = m?.note || '';
+  $('#mDel').style.visibility = m ? 'visible' : 'hidden';
+  mEd.showModal(); $('#mZh').focus();
+}
+$('#mForm_').oninput = e => { const v = e.target.value.trim(); if (/-$/.test(v) && !/^-/.test(v)) $('#mType').value = 'prefix'; else if (/^-/.test(v) && !/-$/.test(v)) $('#mType').value = 'suffix'; };
+$('#mCancel').onclick = () => mEd.close();
+$('#mForm').onsubmit = e => {
+  e.preventDefault();
+  const form = bare($('#mForm_').value); if (!form){ toast('请填写词素形式'); return; }
+  const type = $('#mType').value;
+  const dup = S.morphemes.find(m => m.form === form && m.type === type && m.id !== edM.id && m.zh === clean($('#mZh').value));
+  if (dup){ toast('词素库里已经有同样的「' + disp(dup) + '」'); return; }
+  const old = getM(edM.id);
+  const m = normM({ ...(old || {}), id: edM.id || uid(), form, type, variants: $('#mVar').value.split(/[,，、\s]+/).map(bare).filter(v => v && v !== form),
+    zh: clean($('#mZh').value), lang: $('#mLang').value, etym: clean($('#mEtym').value), note: $('#mNote').value.trim(), created: old?.created || now(), updated: now() });
+  saveRec('morphemes', m); selM = m.id; mEd.close(); toast('已保存');
+  if (edM.fromWord && wEd.open) renderPrev();
+};
+$('#mDel').onclick = async () => {
+  const m = getM(edM.id); if (!m) return; mEd.close();
+  const n = wordsWith(m.id).length;
+  if (!(await ask(`删除词素「${disp(m)}」？` + (n ? `有 ${n} 个单词用到它，这些单词里的这一段会变成「未收录」。` : '')))) return mEd.showModal();
+  selM = null; delRec('morphemes', m.id); toast('已删除');
+};
+
+/* ---------- practice ---------- */
+let prac = null;
+function nextPractice(){
+  const mode = $('#pracMode').value, box = $('#pracBox');
+  if (mode === 'm'){
+    const pool = S.morphemes.filter(m => m.zh);
+    if (!pool.length){ box.innerHTML = '<div class="empty">词素库是空的。可以先到「数据」页导入常用词素。</div>'; prac = null; return; }
+    let m; do { m = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && prac && prac.m === m);
+    prac = { m };
+    const fam = wordsWith(m.id).slice(0, 4).map(w => w.word);
+    box.innerHTML = `<div class="hint" style="margin-top:14px">${TYPES[m.type]}${fam.length ? ' · 出现在：<span style="font-family:var(--f-mono)">' + esc(fam.join(', ')) + '</span>' : ''}</div>
+      <div class="q-big"><span class="mp t-${m.type}" style="font-size:inherit;line-height:1.3;padding:0 10px">${esc(disp(m))}</span></div>
+      <input type="text" id="pracIn" placeholder="它是什么意思？（可留空直接看答案）" style="margin-top:12px">
+      <div class="row"><button type="button" class="btn primary" id="pracShow">看答案</button></div><div id="pracAns"></div>`;
+  } else {
+    const pool = S.words.filter(w => w.parts.length > 1);
+    if (!pool.length){ box.innerHTML = '<div class="empty">单词库里还没有拆分过的单词</div>'; prac = null; return; }
+    let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && prac && prac.w === w);
+    prac = { w };
+    box.innerHTML = `<div class="hint" style="margin-top:14px">把它拆开，写出每部分的意思</div>
+      <div class="q-big en">${esc(w.word)} <button type="button" class="spk" data-speak="${esc(w.word)}" aria-label="朗读">▶</button></div>
+      <input type="text" id="pracIn" placeholder="例如 re + mind + er" style="margin-top:12px" autocapitalize="off" spellcheck="false">
+      <div class="row"><button type="button" class="btn primary" id="pracShow">看答案</button></div><div id="pracAns"></div>`;
+  }
+  $('#pracIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); showAnswer(); } };
+  $('#pracShow').onclick = showAnswer;
+  $('#pracIn').focus();
+}
+function showAnswer(){
+  const mine = clean($('#pracIn').value);
+  if (prac.m){
+    const m = prac.m;
+    $('#pracAns').innerHTML = `<dl class="props" style="margin-top:14px;border:1px solid var(--line);border-radius:5px"><dt>含义</dt><dd style="font-family:var(--f-ui);font-size:14px;font-weight:600">${esc(m.zh)}</dd><dt>来源</dt><dd style="font-family:var(--f-ui)">${esc([m.lang, m.etym].filter(Boolean).join(' · ')) || '—'}</dd></dl>
+      <div class="row"><button type="button" class="btn" data-msel-go="${m.id}">查看这个词素</button><button type="button" class="btn primary" id="pracGo">下一题</button></div>`;
+  } else {
+    const w = prac.w, right = mine && mine.split('+').map(bare).join('+') === w.parts.map(x => bare(x.text)).join('+');
+    $('#pracAns').innerHTML = `<div style="margin-top:14px">${mine ? (right ? '<span class="ok-mark">✓ 拆分正确</span>' : '<span class="hint">参考拆分：</span>') : ''}</div>
+      <div class="ug"><table class="dt"><tbody>${w.parts.map(x => { const m = getM(x.mid); return `<tr><td style="width:30%">${m ? `<span class="mp t-${m.type}">${esc(x.text)}</span>` : `<span class="mp unk">${esc(x.text)}</span>`}</td><td class="sm">${m ? TYPES[m.type] : '未收录'}</td><td>${esc(m?.zh || '')}</td></tr>`; }).join('')}</tbody></table></div>
+      <p style="margin:10px 0 0"><b>${esc(w.word)}</b> ${esc([w.pos, w.zh].filter(Boolean).join(' '))}</p>
+      <div class="row"><button type="button" class="btn" data-wsel-go="${w.id}">查看这个单词</button><button type="button" class="btn primary" id="pracGo">下一题</button></div>`;
+  }
+  $('#pracGo').onclick = nextPractice;
+}
+$('#pracNext').onclick = nextPractice;
+$('#pracMode').onchange = nextPractice;
+
+/* ---------- starter set: common English affixes and Latin/Greek roots ----------
+   [form, type, variants, 含义, 来源语言, 词源说明] */
+const STARTER = [
+ ['un','prefix','','不；相反','古英语',''], ['re','prefix','','再；回','拉丁语','re-「再，回」'], ['pre','prefix','','在前；预先','拉丁语','prae「在前」'],
+ ['dis','prefix','di,dif','不；分开','拉丁语','dis-「分开」'], ['in','prefix','im,il,ir','不','拉丁语','in-「不」（另有 in-「向内」）'], ['mis','prefix','','错误','古英语',''],
+ ['over','prefix','','过度；在上','古英语',''], ['under','prefix','','不足；在下','古英语',''], ['sub','prefix','suc,suf,sup,sus','在下；次','拉丁语','sub「在下」'],
+ ['inter','prefix','','在…之间','拉丁语','inter「之间」'], ['trans','prefix','tra','跨越；转移','拉丁语','trans「穿过」'], ['super','prefix','sur','超；在上','拉丁语','super「在上」'],
+ ['anti','prefix','ant','反对；抗','希腊语','anti「对抗」'], ['auto','prefix','','自己','希腊语','autos「自己」'], ['com','prefix','con,col,cor,co','共同；一起','拉丁语','com-「一起」'],
+ ['de','prefix','','向下；去除','拉丁语','de「从…离开」'], ['ex','prefix','e,ef','向外；前任','拉丁语','ex「出」'], ['en','prefix','em','使；进入','法语','en-「使成为」'],
+ ['non','prefix','','非','拉丁语','non「不」'], ['post','prefix','','在后','拉丁语','post「之后」'], ['pro','prefix','','向前；支持','拉丁语','pro「向前」'],
+ ['semi','prefix','','半','拉丁语','semi「半」'], ['tele','prefix','','远','希腊语','tele「远」'], ['micro','prefix','','微小','希腊语','mikros「小」'],
+ ['multi','prefix','','多','拉丁语','multus「许多」'], ['bi','prefix','','二','拉丁语','bis「两次」'], ['tri','prefix','','三','拉丁语/希腊语','tres / treis「三」'],
+ ['uni','prefix','','一','拉丁语','unus「一」'], ['mono','prefix','','单一','希腊语','monos「单独」'], ['ad','prefix','ac,af,ap','向；去','拉丁语','ad「向」'],
+ ['ab','prefix','abs','离开','拉丁语','ab「从…离开」'], ['per','prefix','','贯穿；完全','拉丁语','per「穿过」'], ['ob','prefix','oc,of,op','对着；阻碍','拉丁语','ob「对着」'],
+ ['dict','root','dic','说','拉丁语','dicere「说」'], ['duc','root','duct','引导','拉丁语','ducere「引导」'], ['port','root','','携带','拉丁语','portare「携带」'],
+ ['spect','root','spec,spic','看','拉丁语','specere「看」'], ['scrib','root','script','写','拉丁语','scribere「写」'], ['mit','root','miss','送；放出','拉丁语','mittere「送」'],
+ ['vid','root','vis','看','拉丁语','videre「看」'], ['aud','root','audi','听','拉丁语','audire「听」'], ['struct','root','stru','建造','拉丁语','struere「建造」'],
+ ['rupt','root','','断裂','拉丁语','rumpere「打破」'], ['tract','root','tra','拉','拉丁语','trahere「拉」'], ['ject','root','jac','投掷','拉丁语','iacere「扔」'],
+ ['cred','root','','相信','拉丁语','credere「相信」'], ['fac','root','fact,fect,fic','做','拉丁语','facere「做」'], ['graph','root','gram','写；画','希腊语','graphein「写」'],
+ ['log','root','logy','言语；学问','希腊语','logos「话语，道理」'], ['phon','root','phone','声音','希腊语','phone「声音」'], ['bio','root','','生命','希腊语','bios「生命」'],
+ ['geo','root','','土地；地球','希腊语','ge「大地」'], ['chron','root','chrono','时间','希腊语','chronos「时间」'], ['vert','root','vers','转','拉丁语','vertere「转」'],
+ ['ven','root','vent','来','拉丁语','venire「来」'], ['press','root','','压','拉丁语','premere / pressus「压」'], ['pon','root','pos,pound','放置','拉丁语','ponere「放」'],
+ ['cap','root','cept,ceive,cip','拿；抓','拉丁语','capere「拿」'], ['mov','root','mot,mob','动','拉丁语','movere「移动」'], ['form','root','','形状','拉丁语','forma「形状」'],
+ ['loc','root','','地方','拉丁语','locus「地方」'], ['manu','root','man','手','拉丁语','manus「手」'], ['ced','root','cede,ceed,cess','走；让','拉丁语','cedere「走，让步」'],
+ ['fer','root','','带来；承载','拉丁语','ferre「带」'], ['tend','root','tens,tent','伸展','拉丁语','tendere「伸」'], ['pend','root','pens','悬挂；称量','拉丁语','pendere「挂，称」'],
+ ['sent','root','sens','感觉','拉丁语','sentire「感觉」'], ['voc','root','vok','声音；叫','拉丁语','vocare「叫」'],
+ ['er','suffix','','…的人／物','古英语',''], ['or','suffix','','…的人／物','拉丁语','-or'], ['ist','suffix','','从事…的人','希腊语','-istes'],
+ ['tion','suffix','sion,ion,ation','名词：行为、状态','拉丁语','-tio'], ['ment','suffix','','名词：行为、结果','拉丁语','-mentum（经法语）'], ['ness','suffix','','名词：性质、状态','古英语',''],
+ ['ity','suffix','ty','名词：性质','拉丁语','-itas'], ['able','suffix','ible','能…的；可…的','拉丁语','-abilis'], ['ful','suffix','','充满…的','古英语',''],
+ ['less','suffix','','没有…的','古英语',''], ['ous','suffix','ious','具有…的','拉丁语','-osus'], ['ive','suffix','','有…倾向的','拉丁语','-ivus'],
+ ['al','suffix','','…的；名词','拉丁语','-alis'], ['ic','suffix','ical','…的','希腊语','-ikos'], ['ize','suffix','ise','使…化','希腊语','-izein'],
+ ['ify','suffix','fy','使成为','拉丁语','-ificare'], ['ly','suffix','','副词：…地','古英语',''], ['ism','suffix','','主义；行为','希腊语','-ismos'],
+ ['ance','suffix','ence,ancy,ency','名词：状态','拉丁语','-antia / -entia'], ['ant','suffix','ent','…的；…的人','拉丁语','-ans / -ens'], ['ure','suffix','','名词：行为、结果','拉丁语','-ura'],
+ ['ate','suffix','','动词：使…；形容词','拉丁语','-atus'], ['ing','suffix','','动名词；进行','古英语',''], ['ed','suffix','','过去式；…的','古英语','']
+];
+$('#starterBtn').onclick = async () => {
+  if (!(await ask(`导入 ${STARTER.length} 个常用词素？已经有同形式、同类型的词素会跳过。`))) return;
+  let add = 0;
+  for (const [form, type, v, zh, lang, etym] of STARTER){
+    if (S.morphemes.some(m => m.form === form && m.type === type)) continue;
+    S.morphemes.push(normM({ id: 'st' + type[0] + form, form, type, variants: v ? v.split(',') : [], zh, lang, etym })); delete S.deleted['st' + type[0] + form]; add++;
+  }
+  changed(); refreshAll(); toast(`已导入 ${add} 个词素`);
+};
+
+/* ---------- backup ---------- */
+$('#exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'etymology-notebook', exported: now(), morphemes: S.morphemes, words: S.words, history: S.history }, null, 2)], { type: 'application/json' }));
+  a.download = `词源拆解本-备份-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('已导出');
+};
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!Array.isArray(d.morphemes) && !Array.isArray(d.words)) throw new Error();
+    const m = merge({ morphemes: (d.morphemes || []).map(normM), words: (d.words || []).map(normW), deleted: {}, history: d.history || [] }, snap());
+    const before = S.morphemes.length + S.words.length;
+    Object.assign(S, m); changed(); refreshAll(); renderHist();
+    toast(`导入完成：共 ${S.morphemes.length} 个词素、${S.words.length} 个单词（新增 ${S.morphemes.length + S.words.length - before}）`);
+  } catch(err){ toast('文件格式不对，请选择导出的 .json 备份'); }
+};
+
+/* ---------- global ---------- */
+function switchView(v){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  if (v === 'practice' && !prac) nextPractice();
+}
+const view = () => document.querySelector('#nav button.on').dataset.view;
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => switchView(b.dataset.view));
+function refreshAll(){
+  reindex(); renderWords(); renderMorphs();
+  if (cur) analyze(cur, false);
+  renderSide();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-speak],[data-m],[data-w],[data-row],[data-back],[data-editw],[data-editm],[data-neww],[data-newm],[data-wsel],[data-msel],[data-hist],[data-cyc],[data-msel-go],[data-wsel-go]');
+  if (!t) return; const d = t.dataset;
+  if (d.speak){ e.stopPropagation(); speak(d.speak); }
+  else if (d.cyc !== undefined){
+    const i = +d.cyc, pieces = $('#wSplit').value.split('+').map(clean).filter(Boolean), c = cands(pieces[i], i, pieces.length);
+    const k = c.findIndex(m => m.id === edW.picks[i]?.mid); edW.picks[i] = { t: pieces[i], mid: c[(k + 1) % c.length].id }; renderPrev();
+  }
+  else if (d.newm !== undefined){
+    const [i, n] = (d.pos || '').split('/').map(Number);
+    openM(null, { form: d.newm, type: n > 1 && i === 0 ? 'prefix' : n > 1 && i === n - 1 ? 'suffix' : 'root', fromWord: wEd.open });
+  }
+  else if (d.neww) openW(null, { word: d.neww });
+  else if (d.editw) openW(getW(d.editw));
+  else if (d.editm) openM(getM(d.editm));
+  else if (d.row !== undefined){ if (!e.target.closest('[data-m]')) selectRow(+d.row); }
+  else if (d.back !== undefined){ side.pop(); renderSide(); }
+  else if (d.m){
+    if (view() === 'analyze'){ side.push({ k: 'm', id: d.m }); renderSide(); $('#anSide').scrollIntoView({ block: 'nearest' }); }
+    else { selM = d.m; renderMorphs(); switchView('morphs'); }
+  }
+  else if (d.w){
+    if (view() === 'analyze'){ side.push({ k: 'w', id: d.w }); renderSide(); }
+    else { selW = d.w; renderWords(); switchView('words'); }
+  }
+  else if (d.wsel){ if (e.target.closest('[data-m]')) return; selW = d.wsel; renderWords(); }
+  else if (d.msel){ selM = d.msel; renderMorphs(); }
+  else if (d.mselGo){ selM = d.mselGo; renderMorphs(); switchView('morphs'); }
+  else if (d.wselGo){ selW = d.wselGo; renderWords(); switchView('words'); }
+  else if (d.hist !== undefined){ const h = S.history[+d.hist]; if (h){ $('#anInput').value = h.text; analyze(h.text); } }
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return; const d = e.target.dataset || {};
+  if (d.wsel){ selW = d.wsel; renderWords(); } else if (d.msel){ selM = d.msel; renderMorphs(); } else if (d.row !== undefined) selectRow(+d.row);
+});
+
+/* ---------- boot ---------- */
+$('#sync').onclick = () => switchView('data');
+loadCache();
+S.ready = true;
+refreshAll(); renderHist(); renderGhState(); badge();
+if (GH?.token) sync();
+else if (!S.morphemes.length && !S.words.length) switchView('data');
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+addEventListener('online', sync);
+setInterval(() => { if (!document.hidden && !wEd.open && !mEd.open) sync(); }, 60000);
+}
+</script>
+</body>
+</html>

@@ -47,6 +47,10 @@ nav button:hover{color:var(--ink)}
 nav button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
 .sync{margin-left:auto;align-self:center;font:500 11.5px/1.6 var(--f-mono);color:var(--muted);white-space:nowrap;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:2px 10px;border-radius:99px}
 .sync:hover{border-color:var(--faint);color:var(--ink)}
+.hright{margin-left:auto;align-self:center;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hright .sync{margin:0}
+.sw{font:500 12px/1.6 var(--f-ui);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.sw:hover{color:var(--ink);border-color:var(--faint)}
 .sync::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
 .sync.ok::before{background:var(--ok)} .sync.bad::before{background:var(--danger)}
 @media (max-width:640px){.hbar{gap:0 12px}nav{order:3;width:100%;border-top:1px solid var(--line2)}nav button{min-height:40px}.sync{margin-block:10px}}
@@ -186,7 +190,7 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
     <button type="button" data-view="practice">练习</button>
     <button type="button" data-view="data">数据</button>
   </nav>
-  <button type="button" class="sync" id="sync" title="同步设置">读取中…</button>
+  <div class="hright"><a class="sw" href="etymology.html">词源拆解本 ↗</a><button type="button" class="sync" id="sync" title="同步设置">读取中…</button></div>
 </div></header>
 
 <main>
