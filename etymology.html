@@ -314,9 +314,9 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
         <button type="button" class="btn danger" id="ghOff">在这台设备上断开</button>
       </div>
     </form>
-    <h2 class="sec">起步词素</h2>
-    <p class="hint">导入约 90 个最常见的前缀、词根和后缀（含中文含义和来源语言），拆解时就能先认出大部分结构。已经有的不会重复，导入后可以随意修改。</p>
-    <div class="row"><button type="button" class="btn" id="starterBtn">导入常用词素</button></div>
+    <h2 class="sec">常用词源库</h2>
+    <p class="hint">内置 <b id="starterCount" style="font-family:var(--f-mono)"></b> 个常用词素：前缀、拉丁 / 希腊词根和后缀，每个都有中文含义、来源语言、词源说明和常见例词。导入后拆解时就能认出大部分单词的结构。已经有的不会被覆盖，导入后可以随意修改；以后词源库扩充了，再点一次只会补上新的。</p>
+    <div class="row"><button type="button" class="btn primary" id="starterBtn">导入常用词源库</button></div>
     <h2 class="sec">备份 / 迁移</h2>
     <p class="hint">GitHub 会保留每一次修改的历史。导入会和现有数据合并，同一条记录以较新的版本为准。</p>
     <div class="row">
@@ -372,6 +372,8 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
     <select id="mLang"><option>拉丁语</option><option>希腊语</option><option>古英语</option><option>法语</option><option>其他</option></select>
     <label for="mEtym">词源说明</label>
     <input type="text" id="mEtym" placeholder="拉丁语 specere「看」">
+    <label for="mEg">常见例词（逗号隔开）</label>
+    <input type="text" id="mEg" autocapitalize="off" spellcheck="false" placeholder="inspect, respect, spectator">
     <label for="mNote">备注</label>
     <textarea id="mNote" rows="2"></textarea>
     <div class="row" style="justify-content:space-between">
@@ -410,14 +412,15 @@ function ask(msg){ return new Promise(res => { $('#confirmMsg').textContent = ms
 function setSync(text, cls){ const s = $('#sync'); s.textContent = text; s.className = 'sync ' + (cls || ''); }
 function speak(text){ try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.speak(u); } catch(e){} }
 function normM(m){ return { id: m.id || uid(), form: bare(m.form), type: PH[m.type] != null ? m.type : 'root', variants: (m.variants || []).map(bare).filter(Boolean),
-  zh: m.zh || '', lang: m.lang || '', etym: m.etym || '', note: m.note || '', created: m.created || now(), updated: m.updated || now() }; }
+  zh: m.zh || '', lang: m.lang || '', etym: m.etym || '', note: m.note || '', eg: (m.eg || []).map(clean).filter(Boolean), created: m.created || now(), updated: m.updated || now() }; }
 function normW(w){ return { id: w.id || uid(), word: clean(w.word), parts: (w.parts || []).filter(x => x && x.text).map(x => ({ text: String(x.text), mid: x.mid || null })),
   zh: w.zh || '', pos: w.pos || '', ex: (w.ex || []).filter(x => x && x.en).map(x => ({ en: x.en, zh: x.zh || '' })), note: w.note || '', created: w.created || now(), updated: w.updated || now() }; }
 
 /* ---------- splitting ----------
    Every written form (form + variants, 2+ letters) of every morpheme is indexed. A word is split by dynamic programming
    over (position, zone): zones run prefix → root → suffix, so a prefix can't follow a root and a suffix can't precede one.
-   Cost: 10 per letter no morpheme covers, 1 per morpheme; letters left over become one dashed "未收录" piece. */
+   Cost: 10 per letter no morpheme covers, 1 per morpheme; letters left over become one dashed "未收录" piece.
+   Once a suffix starts, only suffixes may follow (plus a final plural s), so short ones like -ar/-or can't cut up a stem. */
 let VIDX = new Map();
 function reindex(){
   VIDX = new Map();
@@ -431,7 +434,7 @@ function autoSplit(word){
   const relax = (j, q, c, from) => { if (!best[j][q] || c < best[j][q].c) best[j][q] = { c, ...from }; };
   for (let i = 0; i < n; i++) for (let p = 0; p < 3; p++){
     const b = best[i][p]; if (!b) continue;
-    relax(i + 1, Math.max(p, 1), b.c + 10, { pi: i, pp: p, m: null });
+    if (p < 2 || (i === n - 1 && w[i] === 's')) relax(i + 1, Math.max(p, 1), b.c + 10, { pi: i, pp: p, m: null });
     for (let L = 2; L <= Math.min(16, n - i); L++){
       const ms = VIDX.get(w.slice(i, i + L)); if (!ms) continue;
       for (const m of ms){ const q = PH[m.type]; if (q < p) continue; relax(i + L, q, b.c + 1 + (i + L === n && m.type === 'prefix' ? 5 : 0), { pi: i, pp: p, m }); }
@@ -621,9 +624,10 @@ function morphCard(m){
     </dl>
     <div class="cbody">
       ${m.note ? `<div class="sec">备注</div><div class="note">${esc(m.note)}</div>` : ''}
-      <div class="sec" style="margin-top:14px">词族 · ${fam.length} 个单词</div>
+      ${m.eg.length ? `<div class="sec" style="margin-top:14px">常见例词 <span style="text-transform:none;letter-spacing:0;font-weight:400">· 点击拆解</span></div><div class="chips">${m.eg.map(w => `<button type="button" class="chip" data-try="${esc(w)}" style="cursor:pointer;font-size:12.5px;padding:1px 8px">${esc(w)}</button>`).join('')}</div>` : ''}
+      <div class="sec" style="margin-top:14px">我的词族 · ${fam.length} 个单词</div>
       ${fam.length ? `<div class="ug"><table class="dt"><tbody>${fam.map(o => `<tr class="link" data-w="${o.id}"><td class="n">${esc(o.word)}</td><td>${partsHTML(o.parts)}</td><td class="s sm">${esc(o.zh)}</td></tr>`).join('')}</tbody></table></div>`
-        : '<div class="hint">单词库里还没有含这个词素的单词</div>'}
+        : '<div class="hint">单词库里还没有含这个词素的单词。点上面的例词拆解，再「整理为新单词」。</div>'}
     </div>
   </div>`;
 }
@@ -689,12 +693,12 @@ function renderWords(){
 function renderMorphs(){
   const q = clean($('#mSearch').value).toLowerCase(), f = $('#mFilter').value;
   const cnt = new Map(); for (const w of S.words) for (const x of w.parts) if (x.mid) cnt.set(x.mid, (cnt.get(x.mid) || 0) + 1);
-  const list = S.morphemes.filter(m => (!f || m.type === f) && (!q || [m.form, ...m.variants, m.zh, m.etym].join(' ').toLowerCase().includes(q)))
+  const list = S.morphemes.filter(m => (!f || m.type === f) && (!q || [m.form, ...m.variants, m.zh, m.etym, ...m.eg].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => PH[a.type] - PH[b.type] || a.form.localeCompare(b.form));
   $('#mList').innerHTML = list.length ? `<table class="dt"><colgroup><col style="width:22%"><col class="c-t"><col><col class="c-cnt"></colgroup>
       <thead><tr><th>词素</th><th>类型</th><th>含义</th><th class="num">单词</th></tr></thead><tbody>`
     + list.map(m => `<tr class="item ${m.id === selM ? 'on' : ''}" data-msel="${m.id}" tabindex="0"><td><span class="mp t-${m.type}">${esc(disp(m))}</span></td><td class="sm">${TYPES[m.type]}</td><td class="sm">${esc(m.zh)}<span style="color:var(--faint)">${m.variants.length ? ' · ' + esc(m.variants.join(', ')) : ''}</span></td><td class="num">${cnt.get(m.id) || 0}</td></tr>`).join('') + '</tbody></table>'
-    : `<div class="empty">${q || f ? '没有结果' : '还没有词素。可以在「数据」页导入常用词素，或点「＋ 新建」。'}</div>`;
+    : `<div class="empty">${q || f ? '没有结果' : '还没有词素。<div class="row" style="justify-content:center"><button type="button" class="btn primary" data-starter>导入常用词源库</button></div>'}</div>`;
   $('#mCount').innerHTML = `<span>${list.length}${q || f ? ' / ' + S.morphemes.length : ''} 个词素</span><span>前缀 ${S.morphemes.filter(m => m.type === 'prefix').length} · 词根 ${S.morphemes.filter(m => m.type === 'root').length} · 后缀 ${S.morphemes.filter(m => m.type === 'suffix').length}</span>`;
   const m = getM(selM); $('#mDetail').innerHTML = m ? morphCard(m) : '<div class="empty">选择左侧的一个词素</div>';
 }
@@ -767,7 +771,7 @@ function openM(m, o = {}){
   $('#mForm_').value = m ? disp(m) : (o.form || '');
   $('#mType').value = m?.type || o.type || 'root';
   $('#mVar').value = (m?.variants || []).join(', ');
-  $('#mZh').value = m?.zh || ''; $('#mLang').value = m?.lang || '拉丁语'; $('#mEtym').value = m?.etym || ''; $('#mNote').value = m?.note || '';
+  $('#mZh').value = m?.zh || ''; $('#mLang').value = m?.lang || '拉丁语'; $('#mEtym').value = m?.etym || ''; $('#mEg').value = (m?.eg || []).join(', '); $('#mNote').value = m?.note || '';
   $('#mDel').style.visibility = m ? 'visible' : 'hidden';
   mEd.showModal(); $('#mZh').focus();
 }
@@ -781,7 +785,7 @@ $('#mForm').onsubmit = e => {
   if (dup){ toast('词素库里已经有同样的「' + disp(dup) + '」'); return; }
   const old = getM(edM.id);
   const m = normM({ ...(old || {}), id: edM.id || uid(), form, type, variants: $('#mVar').value.split(/[,，、\s]+/).map(bare).filter(v => v && v !== form),
-    zh: clean($('#mZh').value), lang: $('#mLang').value, etym: clean($('#mEtym').value), note: $('#mNote').value.trim(), created: old?.created || now(), updated: now() });
+    zh: clean($('#mZh').value), lang: $('#mLang').value, etym: clean($('#mEtym').value), eg: $('#mEg').value.split(/[,，、]/), note: $('#mNote').value.trim(), created: old?.created || now(), updated: now() });
   saveRec('morphemes', m); selM = m.id; mEd.close(); toast('已保存');
   if (edM.fromWord && wEd.open) renderPrev();
 };
@@ -801,7 +805,7 @@ function nextPractice(){
     if (!pool.length){ box.innerHTML = '<div class="empty">词素库是空的。可以先到「数据」页导入常用词素。</div>'; prac = null; return; }
     let m; do { m = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && prac && prac.m === m);
     prac = { m };
-    const fam = wordsWith(m.id).slice(0, 4).map(w => w.word);
+    const fam = [...new Set([...wordsWith(m.id).map(w => w.word), ...m.eg])].slice(0, 4);
     box.innerHTML = `<div class="hint" style="margin-top:14px">${TYPES[m.type]}${fam.length ? ' · 出现在：<span style="font-family:var(--f-mono)">' + esc(fam.join(', ')) + '</span>' : ''}</div>
       <div class="q-big"><span class="mp t-${m.type}" style="font-size:inherit;line-height:1.3;padding:0 10px">${esc(disp(m))}</span></div>
       <input type="text" id="pracIn" placeholder="它是什么意思？（可留空直接看答案）" style="margin-top:12px">
@@ -838,50 +842,347 @@ function showAnswer(){
 $('#pracNext').onclick = nextPractice;
 $('#pracMode').onchange = nextPractice;
 
-/* ---------- starter set: common English affixes and Latin/Greek roots ----------
-   [form, type, variants, 含义, 来源语言, 词源说明] */
-const STARTER = [
- ['un','prefix','','不；相反','古英语',''], ['re','prefix','','再；回','拉丁语','re-「再，回」'], ['pre','prefix','','在前；预先','拉丁语','prae「在前」'],
- ['dis','prefix','di,dif','不；分开','拉丁语','dis-「分开」'], ['in','prefix','im,il,ir','不','拉丁语','in-「不」（另有 in-「向内」）'], ['mis','prefix','','错误','古英语',''],
- ['over','prefix','','过度；在上','古英语',''], ['under','prefix','','不足；在下','古英语',''], ['sub','prefix','suc,suf,sup,sus','在下；次','拉丁语','sub「在下」'],
- ['inter','prefix','','在…之间','拉丁语','inter「之间」'], ['trans','prefix','tra','跨越；转移','拉丁语','trans「穿过」'], ['super','prefix','sur','超；在上','拉丁语','super「在上」'],
- ['anti','prefix','ant','反对；抗','希腊语','anti「对抗」'], ['auto','prefix','','自己','希腊语','autos「自己」'], ['com','prefix','con,col,cor,co','共同；一起','拉丁语','com-「一起」'],
- ['de','prefix','','向下；去除','拉丁语','de「从…离开」'], ['ex','prefix','e,ef','向外；前任','拉丁语','ex「出」'], ['en','prefix','em','使；进入','法语','en-「使成为」'],
- ['non','prefix','','非','拉丁语','non「不」'], ['post','prefix','','在后','拉丁语','post「之后」'], ['pro','prefix','','向前；支持','拉丁语','pro「向前」'],
- ['semi','prefix','','半','拉丁语','semi「半」'], ['tele','prefix','','远','希腊语','tele「远」'], ['micro','prefix','','微小','希腊语','mikros「小」'],
- ['multi','prefix','','多','拉丁语','multus「许多」'], ['bi','prefix','','二','拉丁语','bis「两次」'], ['tri','prefix','','三','拉丁语/希腊语','tres / treis「三」'],
- ['uni','prefix','','一','拉丁语','unus「一」'], ['mono','prefix','','单一','希腊语','monos「单独」'], ['ad','prefix','ac,af,ap','向；去','拉丁语','ad「向」'],
- ['ab','prefix','abs','离开','拉丁语','ab「从…离开」'], ['per','prefix','','贯穿；完全','拉丁语','per「穿过」'], ['ob','prefix','oc,of,op','对着；阻碍','拉丁语','ob「对着」'],
- ['dict','root','dic','说','拉丁语','dicere「说」'], ['duc','root','duct','引导','拉丁语','ducere「引导」'], ['port','root','','携带','拉丁语','portare「携带」'],
- ['spect','root','spec,spic','看','拉丁语','specere「看」'], ['scrib','root','script','写','拉丁语','scribere「写」'], ['mit','root','miss','送；放出','拉丁语','mittere「送」'],
- ['vid','root','vis','看','拉丁语','videre「看」'], ['aud','root','audi','听','拉丁语','audire「听」'], ['struct','root','stru','建造','拉丁语','struere「建造」'],
- ['rupt','root','','断裂','拉丁语','rumpere「打破」'], ['tract','root','tra','拉','拉丁语','trahere「拉」'], ['ject','root','jac','投掷','拉丁语','iacere「扔」'],
- ['cred','root','','相信','拉丁语','credere「相信」'], ['fac','root','fact,fect,fic','做','拉丁语','facere「做」'], ['graph','root','gram','写；画','希腊语','graphein「写」'],
- ['log','root','logy','言语；学问','希腊语','logos「话语，道理」'], ['phon','root','phone','声音','希腊语','phone「声音」'], ['bio','root','','生命','希腊语','bios「生命」'],
- ['geo','root','','土地；地球','希腊语','ge「大地」'], ['chron','root','chrono','时间','希腊语','chronos「时间」'], ['vert','root','vers','转','拉丁语','vertere「转」'],
- ['ven','root','vent','来','拉丁语','venire「来」'], ['press','root','','压','拉丁语','premere / pressus「压」'], ['pon','root','pos,pound','放置','拉丁语','ponere「放」'],
- ['cap','root','cept,ceive,cip','拿；抓','拉丁语','capere「拿」'], ['mov','root','mot,mob','动','拉丁语','movere「移动」'], ['form','root','','形状','拉丁语','forma「形状」'],
- ['loc','root','','地方','拉丁语','locus「地方」'], ['manu','root','man','手','拉丁语','manus「手」'], ['ced','root','cede,ceed,cess','走；让','拉丁语','cedere「走，让步」'],
- ['fer','root','','带来；承载','拉丁语','ferre「带」'], ['tend','root','tens,tent','伸展','拉丁语','tendere「伸」'], ['pend','root','pens','悬挂；称量','拉丁语','pendere「挂，称」'],
- ['sent','root','sens','感觉','拉丁语','sentire「感觉」'], ['voc','root','vok','声音；叫','拉丁语','vocare「叫」'],
- ['er','suffix','','…的人／物','古英语',''], ['or','suffix','','…的人／物','拉丁语','-or'], ['ist','suffix','','从事…的人','希腊语','-istes'],
- ['tion','suffix','sion,ion,ation','名词：行为、状态','拉丁语','-tio'], ['ment','suffix','','名词：行为、结果','拉丁语','-mentum（经法语）'], ['ness','suffix','','名词：性质、状态','古英语',''],
- ['ity','suffix','ty','名词：性质','拉丁语','-itas'], ['able','suffix','ible','能…的；可…的','拉丁语','-abilis'], ['ful','suffix','','充满…的','古英语',''],
- ['less','suffix','','没有…的','古英语',''], ['ous','suffix','ious','具有…的','拉丁语','-osus'], ['ive','suffix','','有…倾向的','拉丁语','-ivus'],
- ['al','suffix','','…的；名词','拉丁语','-alis'], ['ic','suffix','ical','…的','希腊语','-ikos'], ['ize','suffix','ise','使…化','希腊语','-izein'],
- ['ify','suffix','fy','使成为','拉丁语','-ificare'], ['ly','suffix','','副词：…地','古英语',''], ['ism','suffix','','主义；行为','希腊语','-ismos'],
- ['ance','suffix','ence,ancy,ency','名词：状态','拉丁语','-antia / -entia'], ['ant','suffix','ent','…的；…的人','拉丁语','-ans / -ens'], ['ure','suffix','','名词：行为、结果','拉丁语','-ura'],
- ['ate','suffix','','动词：使…；形容词','拉丁语','-atus'], ['ing','suffix','','动名词；进行','古英语',''], ['ed','suffix','','过去式；…的','古英语','']
-];
-$('#starterBtn').onclick = async () => {
-  if (!(await ask(`导入 ${STARTER.length} 个常用词素？已经有同形式、同类型的词素会跳过。`))) return;
-  let add = 0;
-  for (const [form, type, v, zh, lang, etym] of STARTER){
-    if (S.morphemes.some(m => m.form === form && m.type === type)) continue;
-    S.morphemes.push(normM({ id: 'st' + type[0] + form, form, type, variants: v ? v.split(',') : [], zh, lang, etym })); delete S.deleted['st' + type[0] + form]; add++;
+/* ---------- 常用词源库: common prefixes, Latin/Greek roots and suffixes ----------
+   One per line: type (p 前缀 / r 词根 / s 后缀) | form | variants | 含义 | 来源语言 | 词源说明 | 常见例词 */
+const STARTER = `
+p|un||不；相反|古英语|un-「不」|unhappy, unlock, unknown
+p|re||再；回|拉丁语|re-「再，回」|return, rebuild, review
+p|pre||在前；预先|拉丁语|prae「在前」|preview, predict, prepare
+p|dis|di,dif|不；分开|拉丁语|dis-「分开」|disagree, discover, differ
+p|in|im,il,ir|不|拉丁语|in-「不」（另有 in-「向内」，如 include）|invisible, impossible, illegal, irregular
+p|mis||错误|古英语|mis-「错」|mistake, misunderstand, mislead
+p|over||过度；在上|古英语|ofer「在上」|overwork, overlook, overcome
+p|under||不足；在下|古英语|under「在下」|underestimate, underline, understand
+p|sub|suc,suf,sup,sus|在下；次|拉丁语|sub「在下」|subway, submit, suffer, support
+p|inter||在…之间|拉丁语|inter「之间」|international, interview, interact
+p|trans|tra|跨越；转移|拉丁语|trans「穿过」|transport, translate, transform
+p|super|sur|超；在上|拉丁语|super「在上」|superman, superior, surface
+p|anti|ant|反对；抗|希腊语|anti「对抗」|antibiotic, antisocial, antonym
+p|auto||自己|希腊语|autos「自己」|automatic, autograph, autobiography
+p|com|con,col,cor,co|共同；一起|拉丁语|com-「一起」|combine, connect, collect, correct
+p|de||向下；去除|拉丁语|de「从…离开」|decrease, depress, detach
+p|ex|e,ef|向外；前任|拉丁语|ex「出」|export, exit, effect
+p|en|em|使；进入|法语|en-「使成为」|enable, enlarge, empower
+p|non||非|拉丁语|non「不」|nonstop, nonsense, nonprofit
+p|post||在后|拉丁语|post「之后」|postpone, postwar, postscript
+p|pro||向前；支持|拉丁语|pro「向前」|progress, promote, protect
+p|semi||半|拉丁语|semi「半」|semicircle, semifinal
+p|tele||远|希腊语|tele「远」|telephone, television, telescope
+p|micro||微小|希腊语|mikros「小」|microscope, microphone
+p|multi||多|拉丁语|multus「许多」|multiply, multimedia
+p|bi||二|拉丁语|bis「两次」|bicycle, bilingual
+p|tri||三|拉丁语/希腊语|tres / treis「三」|triangle, tricycle
+p|uni||一|拉丁语|unus「一」|uniform, unite, universe
+p|mono||单一|希腊语|monos「单独」|monotone, monopoly
+p|ad|ac,af,ap|向；去|拉丁语|ad「向」|adapt, accept, affect, approve
+p|ab|abs|离开|拉丁语|ab「从…离开」|abnormal, absent, abstract
+p|per||贯穿；完全|拉丁语|per「穿过」|perfect, permit, persist
+p|ob|oc,of,op|对着；阻碍|拉丁语|ob「对着」|object, occur, offer, oppose
+p|ante||在前|拉丁语|ante「在前」|antecedent, anteroom
+p|circum||环绕|拉丁语|circum「周围」|circumstance, circumference
+p|contra|contro|相反|拉丁语|contra「对着」|contradict, contrast, controversy
+p|counter||反；对应|法语|contre「对着」|counterattack, counterpart
+p|extra||超出；在外|拉丁语|extra「在外」|extraordinary, extracurricular
+p|intro||向内|拉丁语|intro「向里」|introduce, introvert
+p|intra||在内|拉丁语|intra「在内」|intranet, intravenous
+p|mal||坏；不良|拉丁语|male「坏地」|malfunction, malnutrition
+p|bene||好|拉丁语|bene「好地」|benefit, benevolent
+p|fore||前；预先|古英语|fore「在前」|forecast, foresee, forehead
+p|out||超过；向外|古英语|ut「出」|outdo, outline, outcome
+p|up||向上|古英语|up「向上」|update, uphold, upgrade
+p|with||向后；相反|古英语|wið「对着」|withdraw, withhold, withstand
+p|retro||向后|拉丁语|retro「向后」|retrospect, retrograde
+p|hyper||超过|希腊语|hyper「在上，超过」|hyperactive, hypertension
+p|hypo||在下；不足|希腊语|hypo「在下」|hypothesis, hypothermia
+p|para||旁边|希腊语|para「在旁」|paragraph, parallel, parody
+p|peri||周围|希腊语|peri「周围」|perimeter, periscope
+p|syn|sym,syl|共同|希腊语|syn「一起」|synthesis, sympathy, syllable
+p|dia||穿过；对|希腊语|dia「穿过」|diagram, dialogue, diameter
+p|epi||在上；在外|希腊语|epi「在上」|epidemic, epilogue
+p|pan||全|希腊语|pan「全部」|panorama, pandemic
+p|poly||多|希腊语|polys「许多」|polygon, polytechnic
+p|homo||相同|希腊语|homos「相同」|homogeneous, homonym
+p|hetero||不同|希腊语|heteros「另一个」|heterogeneous
+p|neo||新|希腊语|neos「新」|neolithic, neologism
+p|pseudo||假|希腊语|pseudes「假的」|pseudonym, pseudoscience
+p|ambi||两；双|拉丁语|ambi「两边」|ambiguous, ambivalent
+p|omni||全|拉丁语|omnis「全部」|omnipresent, omnivore
+p|quadr|quadri,quart|四|拉丁语|quattuor「四」|quadrant, quadruple, quarter
+p|penta||五|希腊语|pente「五」|pentagon
+p|kilo||千|希腊语|khilioi「千」|kilometer, kilogram
+p|milli||千分之一|拉丁语|mille「千」|millimeter, milligram
+p|macro||大；宏观|希腊语|makros「长，大」|macroeconomics
+p|mega||巨大；百万|希腊语|megas「大」|megaphone, megabyte
+p|vice||副|拉丁语|vice「代替」|viceroy, vice-chairman
+p|ultra||超；极端|拉丁语|ultra「超过」|ultraviolet, ultrasound
+p|infra||在下|拉丁语|infra「在下」|infrastructure, infrared
+p|mid||中间|古英语|midd「中间」|midnight, midway
+p|arch|archi|首要；主|希腊语|arkhi-「首」|archbishop, architect
+r|dict|dic|说|拉丁语|dicere「说」|predict, dictionary, contradict
+r|duc|duct|引导|拉丁语|ducere「引导」|introduce, product, educate
+r|port||携带|拉丁语|portare「携带」|transport, export, portable
+r|spect|spec,spic|看|拉丁语|specere「看」|inspect, respect, conspicuous
+r|scrib|script|写|拉丁语|scribere「写」|describe, manuscript, subscribe
+r|mit|miss|送；放出|拉丁语|mittere「送」|submit, mission, permit
+r|vid|vis|看|拉丁语|videre「看」|video, evidence, visible, revise
+r|aud|audi|听|拉丁语|audire「听」|audience, audio, auditorium
+r|struct|stru|建造|拉丁语|struere「建造」|structure, construct, instrument
+r|rupt||断裂|拉丁语|rumpere「打破」|interrupt, erupt, corrupt
+r|tract||拉|拉丁语|trahere「拉」|attract, contract, tractor
+r|ject|jac|投掷|拉丁语|iacere「扔」|project, inject, reject
+r|cred||相信|拉丁语|credere「相信」|credit, incredible, credible
+r|fac|fact,fect,fic|做|拉丁语|facere「做」|factory, perfect, sufficient, facility
+r|graph|gram|写；画|希腊语|graphein「写」|paragraph, photograph, grammar
+r|log|logy|言语；学问|希腊语|logos「话语，道理」|dialogue, biology, logic
+r|phon|phone|声音|希腊语|phone「声音」|telephone, symphony, microphone
+r|bio||生命|希腊语|bios「生命」|biology, biography
+r|geo||土地；地球|希腊语|ge「大地」|geography, geometry
+r|chron|chrono|时间|希腊语|chronos「时间」|chronic, synchronize, chronology
+r|vert|vers|转|拉丁语|vertere「转」|convert, reverse, universe
+r|ven|vent|来|拉丁语|venire「来」|event, prevent, convenient, avenue
+r|press||压|拉丁语|premere / pressus「压」|express, impress, pressure
+r|pon|pos,pound|放置|拉丁语|ponere「放」|postpone, opponent, compose, compound
+r|cap|cept,ceive,cip|拿；抓|拉丁语|capere「拿」|capture, accept, receive, participate
+r|mov|mot,mob|动|拉丁语|movere「移动」|remove, motion, mobile
+r|form||形状|拉丁语|forma「形状」|transform, uniform, inform
+r|loc||地方|拉丁语|locus「地方」|local, locate, allocate
+r|manu|man|手|拉丁语|manus「手」|manual, manuscript, manufacture
+r|ced|cede,ceed,cess|走；让|拉丁语|cedere「走，让步」|proceed, process, access, succeed
+r|fer||带来；承载|拉丁语|ferre「带」|transfer, refer, offer
+r|tend|tens,tent|伸展|拉丁语|tendere「伸」|extend, tension, attention
+r|pend|pens|悬挂；称量|拉丁语|pendere「挂，称」|depend, suspend, expensive
+r|sent|sens|感觉|拉丁语|sentire「感觉」|consent, sense, sensitive
+r|voc|vok|声音；叫|拉丁语|vocare「叫」|vocal, advocate, provoke
+r|act||做；行动|拉丁语|agere / actus「做，驱动」|action, react, exact
+r|amor|amat,amic|爱；友好|拉丁语|amare「爱」，amicus「朋友」|amateur, amicable, amorous
+r|anim||生命；心灵|拉丁语|anima「气息，灵魂」|animal, animate, unanimous
+r|ann|enn|年|拉丁语|annus「年」|annual, anniversary, centennial
+r|anthrop||人类|希腊语|anthropos「人」|anthropology, philanthropy
+r|aqu|aqua|水|拉丁语|aqua「水」|aquarium, aquatic
+r|astr|aster,astro|星|希腊语|astron「星」|astronomy, disaster, asteroid
+r|brev||短|拉丁语|brevis「短」|abbreviate, brevity
+r|cad|cas,cid|落下；发生|拉丁语|cadere「落下」|cascade, occasion, accident
+r|cis|cide|切；杀|拉丁语|caedere「砍，杀」|decide, precise, concise, suicide
+r|carn||肉|拉丁语|caro / carnis「肉」|carnivore, carnival
+r|centr|center|中心|拉丁语|centrum「中心」|central, concentrate, eccentric
+r|cent||百|拉丁语|centum「百」|century, percent, centimeter
+r|mill||千|拉丁语|mille「千」|million, millennium
+r|claim|clam|喊叫|拉丁语|clamare「喊」|exclaim, proclaim, clamor
+r|clud|clus,clos,clude|关闭|拉丁语|claudere「关」|include, conclude, exclusive, enclose
+r|cogn||知道|拉丁语|cognoscere「认识」|recognize, cognitive
+r|cord||心|拉丁语|cor / cordis「心」|cordial, accord, record
+r|corp|corpor|身体|拉丁语|corpus「身体」|corporate, corpse, incorporate
+r|cre|creat,crease,cresc,cret|产生；生长|拉丁语|creare「创造」，crescere「生长」|create, increase, concrete
+r|cur||关心；照料|拉丁语|cura「关心」|cure, secure, accurate
+r|curr|curs,cour|跑；流动|拉丁语|currere「跑」|current, excursion, course, occur
+r|dem|demo|人民|希腊语|demos「人民」|democracy, epidemic
+r|dent||牙齿|拉丁语|dens / dentis「牙」|dentist, dental
+r|derm||皮肤|希腊语|derma「皮」|dermatology, epidermis
+r|doc|doct|教|拉丁语|docere「教」|doctor, document, doctrine
+r|dom|domin|家；统治|拉丁语|domus「家」，dominus「主人」|domestic, dominate, predominant
+r|don||给予|拉丁语|donare「给」|donate, donor, pardon
+r|dorm||睡|拉丁语|dormire「睡」|dormitory, dormant
+r|dyn|dynam|力量|希腊语|dynamis「力量」|dynamic, dynasty, dynamite
+r|equ|equi|相等|拉丁语|aequus「相等」|equal, equation, equivalent
+r|err||漂泊；错误|拉丁语|errare「游荡，犯错」|error, erratic
+r|fid||信任|拉丁语|fides「信任」|confident, fidelity
+r|fin||结束；界限|拉丁语|finis「终点」|final, define, infinite
+r|flect|flex|弯曲|拉丁语|flectere「弯」|reflect, flexible
+r|flu|flux|流|拉丁语|fluere「流」|fluid, influence, fluent
+r|fort|forc|强|拉丁语|fortis「强」|effort, fortify, enforce
+r|fract|frag|破碎|拉丁语|frangere「打碎」|fracture, fraction, fragile
+r|fund|found|底；基础|拉丁语|fundus「底」|fundamental, profound
+r|fus|fuse|倾倒；熔化|拉丁语|fundere / fusus「倒，熔」|confuse, refuse, fusion
+r|gen|gener,genit|产生；种类|拉丁语/希腊语|genus「种类」，genos「出生」|generate, general, oxygen
+r|gest||携带；做|拉丁语|gerere / gestus「携带，做」|suggest, digest, gesture
+r|grad|gress|步；级|拉丁语|gradus「步」，gradi「走」|gradual, graduate, progress
+r|grat|grac|感谢；令人愉快|拉丁语|gratus「令人愉快的」|grateful, congratulate, grace
+r|grav|griev|重|拉丁语|gravis「重」|gravity, grave, grieve
+r|hab|habit,hibit|拥有；居住|拉丁语|habere「拥有」|habit, inhabit, exhibit
+r|hosp|host|客人|拉丁语|hospes「客人，主人」|hospital, hospitality, host
+r|hydr|hydro|水|希腊语|hydor「水」|hydrogen, dehydrate
+r|jud|judic|判断|拉丁语|iudex「法官」|judge, prejudice
+r|junct|join|连接|拉丁语|iungere / iunctus「连接」|junction, conjunction, join
+r|jur|jus,just|法律；发誓|拉丁语|ius / iuris「法律」|jury, justice, injure
+r|lab|labor|劳动|拉丁语|labor「劳动」|laboratory, collaborate, elaborate
+r|lect|lig|选择；收集；读|拉丁语|legere「选，读」|select, collect, intelligent, lecture
+r|leg|legis|法律|拉丁语|lex / legis「法律」|legal, legislate, privilege
+r|lev|liev|举起；轻|拉丁语|levare「举起」|elevate, relieve, relevant
+r|liber||自由|拉丁语|liber「自由的」|liberty, liberal, liberate
+r|lingu||语言；舌|拉丁语|lingua「舌，语言」|linguistics, bilingual
+r|liter||文字|拉丁语|littera「字母」|literature, literal, literacy
+r|loqu|locut|说|拉丁语|loqui「说」|eloquent, colloquial, elocution
+r|lum|lumin,luc|光|拉丁语|lux / lumen「光」|illuminate, lucid, luminous
+r|magn|maj,max|大|拉丁语|magnus「大」|magnify, magnitude, major, maximum
+r|mand|mend|命令；委托|拉丁语|mandare「委托」|command, demand, recommend
+r|mari|marin|海|拉丁语|mare「海」|marine, submarine, maritime
+r|matr|mater,matern|母亲|拉丁语|mater「母亲」|maternal, matrix
+r|patr|pater,patern|父亲|拉丁语|pater「父亲」|paternal, patriot, pattern
+r|medi||中间|拉丁语|medius「中间的」|medium, mediate, immediate
+r|memor||记忆|拉丁语|memor「记得的」|memory, memorial, commemorate
+r|mens||测量|拉丁语|metiri / mensus「测量」|dimension, immense
+r|merg|mers|沉没|拉丁语|mergere「浸没」|emerge, merge, immerse
+r|meter|metr|测量|希腊语|metron「尺度」|thermometer, diameter, symmetry
+r|migr||迁移|拉丁语|migrare「迁移」|migrate, immigrant
+r|monit|monstr|提醒；显示|拉丁语|monere「提醒」|monitor, demonstrate
+r|mort||死|拉丁语|mors / mortis「死」|mortal, immortal, mortgage
+r|mut||改变|拉丁语|mutare「改变」|mutation, commute, mutual
+r|nat|nasc|出生|拉丁语|nasci / natus「出生」|native, nature, innate
+r|nav||船|拉丁语|navis「船」|navy, navigate
+r|neg||否定|拉丁语|negare「否认」|negative, neglect, negotiate
+r|nom||名字|拉丁语|nomen「名字」|nominate, nominal, denomination
+r|nym|onym|名字|希腊语|onyma「名字」|synonym, anonymous, pseudonym
+r|nov||新|拉丁语|novus「新」|novel, innovate, renovate
+r|numer||数|拉丁语|numerus「数」|numerous, enumerate, numeral
+r|oper||工作|拉丁语|opus / operis「工作」|operate, cooperate
+r|ped||脚|拉丁语|pes / pedis「脚」（希腊语 paid- 表示「儿童」）|pedal, pedestrian, expedition
+r|pel|puls|推|拉丁语|pellere / pulsus「推」|compel, expel, impulse
+r|pet||寻求；追求|拉丁语|petere「寻求」|compete, petition, appetite, repeat
+r|phil|philo|爱|希腊语|philos「爱的」|philosophy, philanthropy
+r|photo|phot|光|希腊语|phos / photos「光」|photograph, photon
+r|plic|ply,plex,ploy|折叠|拉丁语|plicare「折」|complicate, apply, complex, employ
+r|plet|plete|满|拉丁语|plere「填满」|complete, deplete
+r|poli|polis,polit|城邦；公民|希腊语|polis「城邦」|politics, police, metropolis
+r|popul|publ|人民|拉丁语|populus「人民」|popular, population, public
+r|prehend|prehens,pris|抓住|拉丁语|prehendere「抓」|comprehend, comprehensive, prison, comprise
+r|psych|psycho|心灵|希腊语|psyche「灵魂」|psychology, psychic
+r|quer|quest,quir,quisit|寻求；问|拉丁语|quaerere「寻求」|question, require, acquisition, conquer
+r|reg|rect|统治；正|拉丁语|regere「统治，引导」|regulate, region, correct, direct
+r|rog||问|拉丁语|rogare「问」|interrogate, arrogant
+r|sacr|sanct|神圣|拉丁语|sacer「神圣的」|sacred, sacrifice, sanctuary
+r|sci||知道|拉丁语|scire「知道」|science, conscious, conscience
+r|scope|scop|看|希腊语|skopein「观察」|telescope, microscope, scope
+r|sect|seg|切|拉丁语|secare「切」|section, insect, segment
+r|sequ|secut,sue|跟随|拉丁语|sequi「跟随」|sequence, consequence, consecutive, pursue
+r|serv||服务；保持|拉丁语|servire「服务」，servare「保持」|service, preserve, observe
+r|sid|sess|坐|拉丁语|sedere「坐」|reside, president, session
+r|sign||记号|拉丁语|signum「记号」|signal, design, signature
+r|simil|simul,sembl|相似|拉丁语|similis「相似」|similar, simulate, resemble, assemble
+r|solv|solu,solut|松开|拉丁语|solvere「松开」|solve, dissolve, solution
+r|soph||智慧|希腊语|sophia「智慧」|philosophy, sophisticated
+r|spir||呼吸|拉丁语|spirare「呼吸」|inspire, spirit, respiration
+r|stat|stit,sist,stant,stance|站；立|拉丁语|stare「站」|status, constitute, assist, constant, distance
+r|strict|string,strain|拉紧|拉丁语|stringere「拉紧」|restrict, strict, constrain
+r|sum|sumpt|拿取|拉丁语|sumere「拿」|assume, consume, consumption
+r|tact|tang|接触|拉丁语|tangere「接触」|contact, tactile, tangible
+r|temp|tempor|时间|拉丁语|tempus「时间」|temporary, contemporary, tempo
+r|ten|tain,tinu|握；持|拉丁语|tenere「握」|tenant, contain, retain, continue
+r|terr|terra|土地|拉丁语|terra「土地」（另有 terrere「恐吓」，如 terror）|territory, terrain, Mediterranean
+r|theo||神|希腊语|theos「神」|theology, theocracy
+r|therm||热|希腊语|therme「热」|thermometer, thermal
+r|tort||扭曲|拉丁语|torquere / tortus「扭」|distort, torture
+r|tox||毒|希腊语|toxikon「毒」|toxic, detox
+r|tribut||给予；分配|拉丁语|tribuere「分配」|contribute, distribute, attribute
+r|trud|trus|推|拉丁语|trudere「推」|intrude, intrusive
+r|turb||搅乱|拉丁语|turbare「搅乱」|disturb, turbulent
+r|typ|type|类型；印记|希腊语|typos「印记」|typical, prototype
+r|vac||空|拉丁语|vacare「空」|vacant, vacuum, evacuate, vacation
+r|val|vail|价值；强|拉丁语|valere「强，有价值」|value, valid, evaluate, available
+r|verb||词|拉丁语|verbum「词」|verbal, proverb
+r|veri||真实|拉丁语|verus「真的」|verify, verity
+r|via|voy,vey|道路|拉丁语|via「路」|via, deviate, convey, convoy
+r|vict|vinc|征服|拉丁语|vincere「征服」|victory, convince, invincible
+r|viv||活|拉丁语|vivere「活」|vivid, survive, revive
+r|volv|volut,volu|卷；转|拉丁语|volvere「卷，转」|revolve, evolve, revolution, volume
+r|zoo||动物|希腊语|zoion「动物」|zoo, zoology
+r|cycl|cycle|圆；轮|希腊语|kyklos「圆，轮」|cycle, bicycle, encyclopedia
+r|cosm||宇宙；秩序|希腊语|kosmos「秩序，宇宙」|cosmos, cosmetic, cosmopolitan
+r|crit|cris|判断|希腊语|krinein「分辨」|critic, criterion, crisis
+r|morph||形状|希腊语|morphe「形状」|morphology, metamorphosis
+r|path||感受；疾病|希腊语|pathos「感受，痛苦」|sympathy, empathy, pathology
+r|techn||技艺|希腊语|techne「技艺」|technology, technique
+r|lith||石|希腊语|lithos「石」|neolithic, monolith
+r|opt||选择|拉丁语|optare「选择」|option, adopt, optional
+r|urb||城市|拉丁语|urbs「城市」|urban, suburb
+r|cand||白；发光|拉丁语|candere「发白光」|candid, candle, candidate
+r|cert||确定|拉丁语|certus「确定的」|certain, certify, ascertain
+r|clar||清楚|拉丁语|clarus「清楚的」|clarify, declare, clarity
+r|cult||耕种；培育|拉丁语|colere / cultus「耕种」|culture, agriculture, cultivate
+r|dur||持久|拉丁语|durare「持续」|durable, endure, during
+r|nounce|nunci|报告|拉丁语|nuntiare「宣布」|announce, pronounce, pronunciation
+r|prim|prin|第一|拉丁语|primus「第一」|primary, prime, principal
+r|sat||足够|拉丁语|satis「足够」|satisfy, saturate
+r|fess||承认；说|拉丁语|fateri / fessus「承认」|confess, profession
+r|norm||规范|拉丁语|norma「规矩，直角尺」|normal, enormous
+r|ord||顺序|拉丁语|ordo「顺序」|order, ordinary, coordinate
+r|part||部分|拉丁语|pars / partis「部分」|particle, depart, apartment
+r|pass||经过|拉丁语|passus「步」（另有 pati「承受」，如 passion）|passage, passenger, surpass
+r|sert||连接；加入|拉丁语|serere / sertus「连接」|insert, assert, desert
+r|test||证明；证人|拉丁语|testis「证人」|testify, protest, contest
+s|er||…的人／物；比较级|古英语|-ere|teacher, worker, bigger
+s|or||…的人／物|拉丁语|-or|actor, visitor, inventor
+s|ist||从事…的人|希腊语|-istes|artist, scientist, tourist
+s|tion|sion,ion,ation|名词：行为、状态|拉丁语|-tio|action, decision, education
+s|ment||名词：行为、结果|拉丁语|-mentum（经法语）|movement, payment, agreement
+s|ness||名词：性质、状态|古英语|-nes|kindness, darkness, happiness
+s|ity|ty|名词：性质|拉丁语|-itas|ability, reality, safety
+s|able|ible|能…的；可…的|拉丁语|-abilis|readable, visible, comfortable
+s|ful||充满…的|古英语|full「满」|helpful, careful, beautiful
+s|less||没有…的|古英语|-leas「缺少」|careless, homeless, useless
+s|ous|ious|具有…的|拉丁语|-osus|dangerous, famous, curious
+s|ive||有…倾向的|拉丁语|-ivus|active, creative, expensive
+s|al||…的；名词|拉丁语|-alis|national, personal, arrival
+s|ic|ical|…的|希腊语|-ikos|basic, scientific, historical
+s|ize|ise|使…化|希腊语|-izein|realize, organize, modernize
+s|ify|fy|使成为|拉丁语|-ificare|simplify, classify, satisfy
+s|ly||副词：…地|古英语|-lice|quickly, really, friendly
+s|ism||主义；行为|希腊语|-ismos|tourism, criticism, realism
+s|ance|ence,ancy,ency|名词：状态|拉丁语|-antia / -entia|importance, difference, emergency
+s|ant|ent|…的；…的人|拉丁语|-ans / -ens|important, student, assistant
+s|ure||名词：行为、结果|拉丁语|-ura|pressure, culture, failure
+s|ate||动词：使…；形容词|拉丁语|-atus|create, activate, fortunate
+s|ing||动名词；进行|古英语|-ung / -ende|building, meeting, interesting
+s|ed||过去式；…的|古英语|-ede|interested, talented, worked
+s|ee||受…的人|法语|-é|employee, trainee, refugee
+s|ian||…的人；…的|拉丁语|-ianus|musician, historian, Canadian
+s|ary||…的；…的人／场所|拉丁语|-arius|library, primary, secretary
+s|ory||…的；场所|拉丁语|-orius / -orium|factory, laboratory, mandatory
+s|ery|ry|场所；行为；集合|法语|-erie|bakery, slavery, machinery
+s|hood||身份；时期|古英语|-had「状态」|childhood, neighborhood
+s|ship||身份；状态|古英语|-scipe|friendship, leadership
+s|dom||领域；状态|古英语|-dom|freedom, kingdom, wisdom
+s|en||使…；…制的|古英语|-nian / -en|widen, strengthen, wooden
+s|ward|wards|向…|古英语|-weard|forward, backward, towards
+s|wise||方式；方向|古英语|wise「方式」|clockwise, otherwise
+s|ish||有点；…的|古英语|-isc|childish, reddish, foolish
+s|ics||学科；活动|希腊语|-ika|physics, economics, politics
+s|some||有…倾向的|古英语|-sum|troublesome, awesome, handsome
+s|age||行为；集合；场所|法语|-age|package, marriage, village
+s|ile||能…的；…的|拉丁语|-ilis|fragile, mobile, agile
+s|id||…的|拉丁语|-idus|rapid, vivid, fluid
+s|tude||状态|拉丁语|-tudo|attitude, magnitude, solitude
+s|ule|ula,cule|小|拉丁语|-ulus|capsule, molecule, formula
+s|let||小|法语|-et + -el|booklet, tablet, leaflet
+s|ette||小；女性|法语|-ette|cigarette, kitchenette
+s|ling||小；…的人|古英语|-ling|duckling, earthling
+s|ster||…的人|古英语|-estre|youngster, gangster
+s|ess||女性|法语|-esse|actress, princess, waitress
+s|ese||…的人；语言|拉丁语|-ensis|Chinese, Japanese
+s|ar||…的|拉丁语|-aris|similar, popular, regular
+s|phobia||恐惧|希腊语|phobos「恐惧」|claustrophobia, xenophobia
+s|phile||爱好者|希腊语|philos「爱的」|bibliophile, audiophile
+s|cracy|crat|统治|希腊语|kratos「权力」|democracy, bureaucracy, democrat
+s|archy||统治|希腊语|-arkhia|monarchy, anarchy, hierarchy
+s|nomy||法则；学科|希腊语|nomos「法则」|astronomy, economy, autonomy
+s|itis||炎症|希腊语|-itis|arthritis, bronchitis
+s|oid||像…的|希腊语|-oeides「形似」|android, humanoid
+`.trim().split('\n').map(l => l.split('|'));
+const STARTER_T = { p: 'prefix', r: 'root', s: 'suffix' };
+$('#starterCount').textContent = STARTER.length;
+async function importStarter(){
+  if (!(await ask(`导入常用词源库（${STARTER.length} 个词素，含例词）？已经有的同形式、同类型词素不会被覆盖，只会补上缺少的例词。`))) return;
+  let add = 0, fill = 0;
+  for (const [t, form, v, zh, lang, etym, eg] of STARTER){
+    const type = STARTER_T[t], egs = eg ? eg.split(/\s*,\s*/) : [];
+    const ex = S.morphemes.find(m => m.form === form && m.type === type);
+    if (ex){ if (!ex.eg.length && egs.length){ ex.eg = egs; ex.updated = now(); fill++; } continue; }
+    const id = 'st' + t + form;
+    S.morphemes.push(normM({ id, form, type, variants: v ? v.split(',') : [], zh, lang, etym, eg: egs })); delete S.deleted[id]; add++;
   }
-  changed(); refreshAll(); toast(`已导入 ${add} 个词素`);
-};
+  if (add || fill){ changed(); refreshAll(); }
+  toast(add || fill ? `新增 ${add} 个词素` + (fill ? `，给 ${fill} 个已有词素补上了例词` : '') : '常用词源库已经全部导入过了');
+}
+$('#starterBtn').onclick = importStarter;
 
 /* ---------- backup ---------- */
 $('#exportBtn').onclick = () => {
@@ -915,9 +1216,11 @@ function refreshAll(){
   renderSide();
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-speak],[data-m],[data-w],[data-row],[data-back],[data-editw],[data-editm],[data-neww],[data-newm],[data-wsel],[data-msel],[data-hist],[data-cyc],[data-msel-go],[data-wsel-go]');
+  const t = e.target.closest('[data-try],[data-starter],[data-speak],[data-m],[data-w],[data-row],[data-back],[data-editw],[data-editm],[data-neww],[data-newm],[data-wsel],[data-msel],[data-hist],[data-cyc],[data-msel-go],[data-wsel-go]');
   if (!t) return; const d = t.dataset;
-  if (d.speak){ e.stopPropagation(); speak(d.speak); }
+  if (d.try){ $('#anInput').value = d.try; switchView('analyze'); analyze(d.try); scrollTo({ top: 0 }); }
+  else if (d.starter !== undefined) importStarter();
+  else if (d.speak){ e.stopPropagation(); speak(d.speak); }
   else if (d.cyc !== undefined){
     const i = +d.cyc, pieces = $('#wSplit').value.split('+').map(clean).filter(Boolean), c = cands(pieces[i], i, pieces.length);
     const k = c.findIndex(m => m.id === edW.picks[i]?.mid); edW.picks[i] = { t: pieces[i], mid: c[(k + 1) % c.length].id }; renderPrev();
