@@ -90,6 +90,11 @@ kbd{font:11px var(--f-mono);border:1px solid var(--line);border-bottom-width:2px
 .hist:last-child{border-bottom:0}
 .hist .ht{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hist:hover{color:var(--ink)} .hist:hover .ht{text-decoration:underline;text-decoration-color:var(--faint)}
+.inbox .hist{align-items:center;color:var(--ink)}
+.inbox .hist .ht{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-family:var(--f-en)}
+.inbox .hist.cur{background:var(--accent-weak)}
+.inbox .done{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:4px;font:500 11px/1 var(--f-ui);padding:5px 8px;cursor:pointer;white-space:nowrap}
+.inbox .done:hover{color:var(--ok);border-color:var(--ok)}
 .d{font:11.5px var(--f-mono);color:var(--faint);white-space:nowrap}
 
 /* data table */
@@ -194,7 +199,7 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
     <button type="button" data-view="practice">练习</button>
     <button type="button" data-view="data">数据</button>
   </nav>
-  <div class="hright"><a class="sw" href="etymology.html">词源拆解本 ↗</a><button type="button" class="sync" id="sync" title="同步设置">读取中…</button></div>
+  <div class="hright"><a class="sw" href="ja.html">日语短句 ↗</a><a class="sw" href="etymology.html">词源拆解本 ↗</a><button type="button" class="sync" id="sync" title="同步设置">读取中…</button></div>
 </div></header>
 
 <main>
@@ -206,6 +211,7 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
         <textarea id="longInput" rows="3" placeholder="Thank you for your reminder regarding the revision of our manuscript, which we will submit by Friday."></textarea>
         <div class="row">
           <button type="button" class="btn primary" id="analyzeBtn">拆解并匹配短句</button>
+          <button type="button" class="btn" id="inboxAdd" title="先记下来，以后再拆">存入待拆解</button>
         </div>
       </div>
       <div class="panel">
@@ -213,6 +219,10 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
         <div class="sentence" id="sentenceView"><span class="hint">在上方粘贴句子后点击「拆解」</span></div>
         <div class="row edit-only"><button type="button" class="btn primary" id="selBtn" hidden></button></div>
         <div class="row" id="matchSummary"></div>
+      </div>
+      <div class="panel inbox">
+        <h2>待拆解 <span class="meta" id="inboxMeta"></span></h2>
+        <div id="inboxList"></div>
       </div>
       <div class="panel">
         <h2>最近记录 <span class="meta">最多 30 条</span></h2>
@@ -314,7 +324,7 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
 
 <script>
 /* ---------- state ---------- */
-const S = { patterns: [], history: [], deleted: {}, ready: false, editable: true };
+const S = { patterns: [], history: [], inbox: [], deleted: {}, ready: false, editable: true };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const now = () => new Date().toISOString();
 const $ = s => document.querySelector(s);
@@ -427,11 +437,11 @@ let GH = LS.get(CFG_KEY);            // { owner, repo, token }
 let sha = null, etag = null, dirty = false, rev = 0, busy = false, again = false, pushTimer = null, lastErr = '';
 
 function saveCache(){
-  if (!LS.set(CACHE_KEY, { patterns: S.patterns, deleted: S.deleted, history: S.history, dirty, sha })) toast('这台设备的存储空间不足');
+  if (!LS.set(CACHE_KEY, { patterns: S.patterns, deleted: S.deleted, history: S.history, inbox: S.inbox, dirty, sha })) toast('这台设备的存储空间不足');
 }
 function loadCache(){
   const c = LS.get(CACHE_KEY); if (!c) return;
-  S.patterns = (c.patterns || []).map(normalize); S.deleted = c.deleted || {}; S.history = c.history || [];
+  S.patterns = (c.patterns || []).map(normalize); S.deleted = c.deleted || {}; S.history = c.history || []; S.inbox = c.inbox || [];
   dirty = !!c.dirty; sha = c.sha || null;
 }
 const b64e = str => { const b = new TextEncoder().encode(str); let o = ''; for (let i = 0; i < b.length; i += 0x8000) o += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(o); };
@@ -454,7 +464,7 @@ async function pull(){
     const repo = await gh('');                      // is it the file or the whole repo that's missing?
     if (!repo.ok) throw httpErr(repo);
     sha = null; etag = null;
-    return { patterns: [], deleted: {}, history: [], missing: true };
+    return { patterns: [], deleted: {}, history: [], inbox: [], missing: true };
   }
   if (!r.ok) throw httpErr(r);
   const j = await r.json();
@@ -467,7 +477,7 @@ async function pull(){
   sha = j.sha; etag = r.headers.get('ETag');
   let d = {};
   try { d = text ? JSON.parse(text) : {}; } catch(e){ throw { msg: 'phrases.json 的格式坏了，请在 GitHub 上恢复上一个版本' }; }
-  return { patterns: (d.patterns || []).map(normalize), deleted: d.deleted || {}, history: d.history || [] };
+  return { patterns: (d.patterns || []).map(normalize), deleted: d.deleted || {}, history: d.history || [], inbox: d.inbox || [] };
 }
 function merge(a, b){
   const deleted = { ...(b.deleted || {}) };
@@ -479,7 +489,10 @@ function merge(a, b){
   const history = [...a.history, ...b.history].filter(h => h && h.text)
     .sort((x, y) => String(y.time).localeCompare(String(x.time)))
     .filter(h => !seen.has(h.text) && seen.add(h.text)).slice(0, 30);
-  return { patterns, deleted, history };
+  /* 待拆解: union by id; an item marked done on one device stays gone (its tombstone is in deleted) */
+  const ib = new Map(); for (const x of [...(b.inbox || []), ...(a.inbox || [])]) if (x && x.id && !deleted[x.id]) ib.set(x.id, x);
+  const inbox = [...ib.values()].sort((x, y) => String(y.time).localeCompare(String(x.time)));
+  return { patterns, deleted, history, inbox };
 }
 function badge(){
   if (!GH?.token) return setSync('只存在本机 · 点此设置同步', 'bad');
@@ -494,18 +507,19 @@ async function sync(){
     for (let tries = 0; ; tries++){
       const remote = await pull();
       if (remote){
-        const m = dirty ? merge({ patterns: S.patterns, deleted: S.deleted, history: S.history }, remote) : remote;
+        const m = dirty ? merge({ patterns: S.patterns, deleted: S.deleted, history: S.history, inbox: S.inbox }, remote) : remote;
         const changed = JSON.stringify(m.patterns) !== JSON.stringify(S.patterns);
-        const histChanged = JSON.stringify(m.history) !== JSON.stringify(S.history);
-        S.patterns = m.patterns; S.deleted = m.deleted; S.history = m.history;
-        if (remote.missing && (S.patterns.length || S.history.length)){ dirty = true; rev++; }
+        const histChanged = JSON.stringify(m.history) !== JSON.stringify(S.history), inboxChanged = JSON.stringify(m.inbox) !== JSON.stringify(S.inbox);
+        S.patterns = m.patterns; S.deleted = m.deleted; S.history = m.history; S.inbox = m.inbox || [];
+        if (remote.missing && (S.patterns.length || S.history.length || S.inbox.length)){ dirty = true; rev++; }
         saveCache();
         if (changed) refreshAll();
         if (histChanged) renderHist();
+        if (inboxChanged) renderInbox();
       }
       if (!dirty) break;
       const at = rev;
-      const file = JSON.stringify({ app: 'chunk-notebook', version: 1, updated: now(), patterns: S.patterns, deleted: S.deleted, history: S.history }, null, 1);
+      const file = JSON.stringify({ app: 'chunk-notebook', version: 1, updated: now(), patterns: S.patterns, deleted: S.deleted, history: S.history, inbox: S.inbox }, null, 1);
       const body = { message: '更新短句 ' + new Date().toLocaleString('zh-CN'), content: b64e(file) };
       if (sha) body.sha = sha;
       const r = await gh('/contents/' + FILE, 'PUT', body);
@@ -561,7 +575,7 @@ $('#ghForm').onsubmit = async e => {
   GH = { ...(GH || {}), owner, repo, token };
   LS.set(CFG_KEY, GH);
   $('#ghToken').value = '';
-  if (moved){ sha = null; etag = null; if (S.patterns.length || S.history.length){ dirty = true; rev++; } }
+  if (moved){ sha = null; etag = null; if (S.patterns.length || S.history.length || S.inbox.length){ dirty = true; rev++; } }
   await sync();
   toast(lastErr ? lastErr : '已连接，开始同步');
 };
@@ -614,12 +628,32 @@ function analyze(text, addHist = true){
     S.history = [{ text, time: now() }, ...S.history.filter(h => h.text !== text)].slice(0, 30);
     renderHist(); saveHistory();
   }
+  renderInbox();
 }
 function renderHist(){
   $('#histList').innerHTML = S.history.length ? S.history.map((h, i) => `<div class="hist" data-hist="${i}" title="${esc(h.text)}"><span class="ht">${esc(h.text)}</span><span class="d">${fmtD(h.time)}</span></div>`).join('') : '<div class="hint">暂无</div>';
 }
 $('#analyzeBtn').onclick = () => { activeIds = null; analyze($('#longInput').value); };
 $('#longInput').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); activeIds = null; analyze($('#longInput').value); } });
+
+/* ---------- 待拆解: long sentences noted down to break apart later ---------- */
+function renderInbox(){
+  $('#inboxMeta').textContent = S.inbox.length ? S.inbox.length + ' 条 · 点击拆解' : '';
+  $('#inboxList').innerHTML = S.inbox.length
+    ? S.inbox.map(x => `<div class="hist ${x.text === currentSentence ? 'cur' : ''}" data-inbox="${x.id}" title="${esc(x.text)}"><span class="ht">${esc(x.text)}</span><span class="d">${fmtD(x.time)}</span><button type="button" class="done" data-inboxdone="${x.id}" title="拆完了，从待拆解里移走">✓ 拆完</button></div>`).join('')
+    : '<div class="hint">把暂时没空拆的长句粘贴到上面，点「存入待拆解」。空一行可以一次存多句。</div>';
+}
+$('#inboxAdd').onclick = () => {
+  const texts = $('#longInput').value.split(/\n\s*\n/).map(clean).filter(Boolean);
+  if (!texts.length){ toast('先在上面粘贴要存的长句'); $('#longInput').focus(); return; }
+  const have = new Set(S.inbox.map(x => x.text)), add = texts.filter(t => !have.has(t));
+  if (add.length){
+    S.inbox = [...add.map((text, i) => ({ id: 'ib' + uid(), text, time: new Date(Date.now() - i).toISOString() })), ...S.inbox];
+    changed(); renderInbox();
+  }
+  $('#longInput').value = '';
+  toast(add.length ? `已存入待拆解 ${add.length} 句` : '这些句子已经在待拆解里了');
+};
 
 document.addEventListener('selectionchange', () => {
   const sel = document.getSelection(); if (!sel || !sel.rangeCount) return;
@@ -784,7 +818,7 @@ $('#pracScope').onchange = nextPractice;
 
 /* ---------- backup ---------- */
 $('#exportBtn').onclick = async () => {
-  const data = JSON.stringify({ patterns: S.patterns, history: S.history, exported: now() }, null, 2);
+  const data = JSON.stringify({ patterns: S.patterns, history: S.history, inbox: S.inbox, exported: now() }, null, 2);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   a.download = `短句拆解本-备份-${new Date().toISOString().slice(0, 10)}.json`;
@@ -806,6 +840,7 @@ $('#importFile').onchange = async e => {
       if (await savePattern(p)){ upsertLocal(p); ex ? upd++ : add++; }
     }
     if (Array.isArray(d.history)){ const seen = new Set(S.history.map(h => h.text)); S.history = [...S.history, ...d.history.filter(h => h && h.text && !seen.has(h.text))].slice(0, 30); renderHist(); saveHistory(); }
+    if (Array.isArray(d.inbox)){ const ids = new Set(S.inbox.map(x => x.id)), add = d.inbox.filter(x => x && x.id && x.text && !ids.has(x.id) && !S.deleted[x.id]); if (add.length){ S.inbox = [...S.inbox, ...add]; changed(); renderInbox(); } }
     toast(`导入完成：新增 ${add}，更新 ${upd}`);
   } catch(err){ toast('文件格式不对，请选择导出的 .json 备份'); }
 };
@@ -820,9 +855,11 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => switchVi
 function refreshAll(){ renderLib(); renderScope(); if (currentSentence) analyze(currentSentence, false); }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-speak],[data-edit],[data-select],[data-jump],[data-hist],[data-practice],[data-addsrc],[data-showlib],[data-goto],mark[data-ids]');
+  const t = e.target.closest('[data-inboxdone],[data-inbox],[data-speak],[data-edit],[data-select],[data-jump],[data-hist],[data-practice],[data-addsrc],[data-showlib],[data-goto],mark[data-ids]');
   if (!t) return; const d = t.dataset;
-  if (d.speak) speak(d.speak);
+  if (d.inboxdone){ S.inbox = S.inbox.filter(x => x.id !== d.inboxdone); S.deleted[d.inboxdone] = now(); changed(); renderInbox(); toast('已从待拆解移走'); }
+  else if (d.inbox){ const x = S.inbox.find(y => y.id === d.inbox); if (x){ $('#longInput').value = x.text; activeIds = null; analyze(x.text); renderInbox(); $('#sentenceView').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }
+  else if (d.speak) speak(d.speak);
   else if (d.goto){
     const ids = d.goto.split(',').filter(getP); if (!ids.length) return;
     if (!$('#v-analyze').hidden){
@@ -853,7 +890,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.da
 $('#sync').onclick = () => switchView('data');
 loadCache();
 S.ready = true;
-refreshAll(); renderHist(); renderGhState(); badge();
+refreshAll(); renderHist(); renderInbox(); renderGhState(); badge();
 if (GH?.token) sync();
 else if (!S.patterns.length) switchView('data');
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });

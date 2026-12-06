@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="日语短句">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<title>日语短句拆解本</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Database-style UI: neutral greys, 1px rules, tables for lists, property grid for records; mono for metadata */
+:root{
+  --bg:#f6f6f7; --panel:#ffffff; --head:#fafafb; --ink:#18181b; --muted:#71717a; --faint:#a1a1aa; --line:#e4e4e7; --line2:#efeff1;
+  --accent:#2f5bd3; --accent-weak:#eef2fd; --on-accent:#ffffff;
+  --hl:#fcf1c2; --hl-line:#d9ad00; --add:#dcf3e3; --add-ink:#17602c; --miss:#fde2e0; --danger:#c0362c; --ok:#1f9d55;
+  --r:6px;
+  --f-ui:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-en:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Consolas,"Microsoft YaHei",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e0e10; --panel:#17171a; --head:#1c1c20; --ink:#e7e7ea; --muted:#9b9ba3; --faint:#6b6b73; --line:#2b2b30; --line2:#222226;
+  --accent:#7aa2ff; --accent-weak:#1b2440; --on-accent:#0b1020;
+  --hl:#463a10; --hl-line:#d6a800; --add:#173a24; --add-ink:#8fe0a6; --miss:#4a2222; --danger:#ff8a80; --ok:#4ade80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e0e10; --panel:#17171a; --head:#1c1c20; --ink:#e7e7ea; --muted:#9b9ba3; --faint:#6b6b73; --line:#2b2b30; --line2:#222226;
+  --accent:#7aa2ff; --accent-weak:#1b2440; --on-accent:#0b1020;
+  --hl:#463a10; --hl-line:#d6a800; --add:#173a24; --add-ink:#8fe0a6; --miss:#4a2222; --danger:#ff8a80; --ok:#4ade80; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--f-ui);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+
+/* header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hbar{max-width:1240px;margin:0 auto;display:flex;align-items:stretch;gap:0 28px;flex-wrap:wrap;min-height:48px}
+.brand{display:flex;align-items:center;gap:9px}
+.logo{width:22px;height:22px;border-radius:5px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 11px/1 var(--f-mono)}
+header h1{font-size:14px;margin:0;font-weight:600;letter-spacing:-.01em}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:0 11px;min-height:48px;color:var(--muted);cursor:pointer;font:inherit;font-weight:500;box-shadow:inset 0 -2px 0 transparent}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.sync{margin-left:auto;align-self:center;font:500 11.5px/1.6 var(--f-mono);color:var(--muted);white-space:nowrap;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:2px 10px;border-radius:99px}
+.sync:hover{border-color:var(--faint);color:var(--ink)}
+.hright{margin-left:auto;align-self:center;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hright .sync{margin:0}
+.sw{font:500 12px/1.6 var(--f-ui);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.sw:hover{color:var(--ink);border-color:var(--faint)}
+.sync::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
+.sync.ok::before{background:var(--ok)} .sync.bad::before{background:var(--danger)}
+@media (max-width:640px){.hbar{gap:0 12px}nav{order:3;width:100%;border-top:1px solid var(--line2)}nav button{min-height:40px}.sync{margin-block:10px}}
+
+/* layout */
+main{max-width:1240px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.view[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.lib{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid,.lib{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+h2{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;font-size:12.5px;margin:0 0 8px;color:var(--ink);font-weight:600}
+.panel>h2:first-child{margin:-12px -14px 12px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--head);border-radius:var(--r) var(--r) 0 0}
+h2 .meta{font-weight:400;font-size:12px;color:var(--muted)}
+.sec{display:block;font:600 11px/1.4 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 0 8px}
+
+/* controls */
+textarea,input[type=text],input[type=password],select{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:7px 10px}
+textarea{resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.btn{font:inherit;font-size:13px;font-weight:500;line-height:1.45;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 11px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--head);border-color:var(--faint)} .btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--panel)} .btn.primary:hover{opacity:.86}
+.btn.danger{color:var(--danger)} .btn.sm{padding:2px 8px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.hint{color:var(--muted);font-size:12.5px}
+kbd{font:11px var(--f-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
+
+/* analyze */
+.sentence{font:17px/2.05 var(--f-en);padding:10px 12px;border:1px solid var(--line2);border-radius:5px;background:var(--head);min-height:56px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sentence mark{background:var(--hl);color:inherit;border-bottom:2px solid var(--hl-line);border-radius:2px;padding:0 1px;cursor:pointer}
+.sentence mark.active{outline:2px solid var(--accent);outline-offset:1px}
+.trans{margin-top:8px;font-size:15px;white-space:pre-wrap}
+.hist{display:flex;gap:12px;align-items:baseline;padding:6px 2px;border-bottom:1px solid var(--line2);cursor:pointer;font-size:13px;color:var(--muted)}
+.hist:last-child{border-bottom:0}
+.hist .ht{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist:hover{color:var(--ink)} .hist:hover .ht{text-decoration:underline;text-decoration-color:var(--faint)}
+.inbox .hist{align-items:center;color:var(--ink)}
+.inbox .hist .ht{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-family:var(--f-en)}
+.inbox .hist.cur{background:var(--accent-weak)}
+.inbox .done{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:4px;font:500 11px/1 var(--f-ui);padding:5px 8px;cursor:pointer;white-space:nowrap}
+.inbox .done:hover{color:var(--ok);border-color:var(--ok)}
+.d{font:11.5px var(--f-mono);color:var(--faint);white-space:nowrap}
+
+/* data table */
+.tbl{padding:0;overflow:hidden}
+.toolbar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--head)}
+.toolbar input{flex:1;min-width:0}
+.list{max-height:70vh;overflow:auto}
+table.dt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.dt th{position:sticky;top:0;z-index:1;background:var(--head);text-align:left;font:500 10.5px/1.4 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+.dt .n{font-weight:500;overflow-wrap:anywhere}
+.dt .s{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt .num{text-align:right;font:12px/1.6 var(--f-mono);color:var(--muted)}
+.dt td.d{font-size:12px;line-height:1.6}
+.dt .c-n{width:38%} .dt .c-num{width:64px} .dt .c-d{width:104px}
+@media (max-width:560px){.dt .c-s,.dt .s{display:none}.dt .c-n{width:auto}}
+tr.item{cursor:pointer}
+tr.item:hover td{background:var(--head)}
+tr.item.on td{background:var(--accent-weak)}
+tr.item.on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.tfoot{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-top:1px solid var(--line);font:11.5px var(--f-mono);color:var(--muted);background:var(--head)}
+
+/* record */
+.cards{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.rec-h{display:flex;justify-content:space-between;gap:8px 12px;align-items:flex-start;flex-wrap:wrap;padding:12px 14px}
+.rec-k{font:500 10.5px/1.4 var(--f-mono);color:var(--faint);letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.rec-h b{font:600 18px/1.35 var(--f-en);letter-spacing:-.01em}
+.rec-a{display:flex;gap:6px;flex-wrap:wrap}
+.props{display:grid;grid-template-columns:84px minmax(0,1fr);margin:0;border-block:1px solid var(--line)}
+.props dt,.props dd{margin:0;padding:6px 14px;border-bottom:1px solid var(--line2);font-size:12.5px;min-width:0}
+.props dt{color:var(--muted);background:var(--head);border-right:1px solid var(--line2)}
+.props dd{font:12px/1.7 var(--f-mono)}
+.props>:nth-last-child(-n+2){border-bottom:0}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font:11.5px/1.6 var(--f-mono);padding:0 6px;border-radius:4px;background:var(--head);border:1px solid var(--line);color:var(--ink)}
+.cbody{padding:2px 14px 14px}
+.ug{margin-top:12px;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.ug-h{display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap;padding:7px 10px;background:var(--head);border-bottom:1px solid var(--line)}
+.uf{font:600 13px/1.5 var(--f-mono)}
+.uz{font-size:12.5px;color:var(--muted)}
+.ug-h .d{margin-left:auto}
+table.ex{width:100%;border-collapse:collapse}
+.ex td{padding:7px 10px;border-top:1px solid var(--line2);vertical-align:top}
+.ex tr:first-child td{border-top:0}
+.ex .no{width:30px;font:11px/2.05 var(--f-mono);color:var(--faint);text-align:right;padding-right:0}
+.ex .t{font:14.5px/1.6 var(--f-en)}
+.ex .exz{width:36%;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.ex .sp{width:34px;padding:5px 4px}
+@media (max-width:560px){.ex tr{display:grid;grid-template-columns:24px minmax(0,1fr) 34px}.ex td{border:0;width:auto}.ex tr+tr{border-top:1px solid var(--line2)}.ex .exz{grid-column:2/3;padding-top:0;width:auto}}
+.t ins{text-decoration:none;background:var(--add);color:var(--add-ink);border-radius:2px;padding:0 2px}
+.t del{text-decoration:none;background:var(--miss);border-radius:2px;padding:0 2px}
+.step{border-left:2px solid var(--line);padding:2px 0 2px 12px;margin:12px 0}
+.en{display:flex;gap:4px;align-items:baseline}
+.en .t{flex:1;min-width:0;font:16px/1.6 var(--f-en)}
+.lk{border-bottom:1.5px dotted var(--accent);cursor:pointer;border-radius:2px}
+.lk:hover{background:var(--accent-weak)}
+.spk{border:1px solid transparent;background:none;cursor:pointer;color:var(--faint);padding:1px 6px;font-size:10px;border-radius:4px;line-height:1.6}
+.spk:hover{color:var(--ink);border-color:var(--line);background:var(--panel)}
+.src{font:13px/1.6 var(--f-en);color:var(--muted);padding:6px 10px;border-left:2px solid var(--line);margin:4px 0;background:var(--head)}
+.src mark{background:var(--hl);color:var(--ink)}
+.note{background:var(--head);border-radius:5px;padding:8px 10px;font-size:13px;white-space:pre-wrap;margin-top:8px}
+
+/* editor */
+#edUsages{display:flex;flex-direction:column;gap:10px}
+.ublock{border:1px solid var(--line);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:var(--head)}
+.uhead,.exs li{display:grid;grid-template-columns:14px minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;align-items:center;width:100%}
+.exs{list-style:none;margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;width:100%}
+.bul{color:var(--faint);text-align:center;font-family:var(--f-mono);font-size:12px}
+.uform{font-weight:600;font-family:var(--f-mono)!important;font-size:13px!important} .exen{font-family:var(--f-en)!important}
+.zhin.auto{color:var(--muted)}
+.x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:16px;line-height:1;padding:4px}
+.x:hover{color:var(--danger)}
+.acts{display:flex;align-items:center}
+.mv{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;line-height:1;padding:4px 3px;border-radius:3px}
+.mv:hover{color:var(--ink);background:var(--line)}
+.mv:disabled{visibility:hidden}
+.addex{margin-left:38px}
+@media (max-width:560px){.uhead,.exs li{grid-template-columns:14px minmax(0,1fr) auto}.uhead .uzh,.exs li .exzh{grid-column:2/3}}
+
+dialog{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:min(760px,94vw);padding:18px 20px;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+dialog::backdrop{background:rgba(15,15,20,.45)}
+dialog label,.form label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin:12px 0 4px}
+.empty{color:var(--muted);text-align:center;padding:32px 12px;font-size:13px}
+.cards>.empty{border:1px dashed var(--line);border-radius:var(--r);background:var(--panel)}
+.prac-zh{font-size:21px;font-weight:500;margin:6px 0 14px}
+.state{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:6px;font-size:13px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+ul.hint{padding-left:18px;line-height:1.8}
+ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
+/* touch screens (iPad/phone): 16px fields stop Safari from zooming on focus; larger tap targets */
+@media (pointer:coarse){textarea,input[type=text],input[type=password],select{font-size:16px}.btn{min-height:36px}.x,.spk{min-width:36px;min-height:36px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="hbar">
+  <div class="brand"><span class="logo" aria-hidden="true">Ja</span><h1>日语短句拆解本</h1></div>
+  <nav id="nav">
+    <button type="button" data-view="analyze" class="on">拆解长句</button>
+    <button type="button" data-view="library">短句库</button>
+    <button type="button" data-view="practice">练习</button>
+    <button type="button" data-view="data">数据</button>
+  </nav>
+  <div class="hright"><a class="sw" href="./">英语短句 ↗</a><a class="sw" href="etymology.html">词源拆解本 ↗</a><button type="button" class="sync" id="sync" title="同步设置">读取中…</button></div>
+</div></header>
+
+<main>
+<section class="view" id="v-analyze">
+  <div class="grid">
+    <div class="stack">
+      <div class="panel">
+        <h2>输入长句 <span class="meta"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 拆解</span></h2>
+        <textarea id="longInput" rows="3" placeholder="お忙しいところ恐れ入りますが、来週の会議の資料を金曜日までにご確認いただけますでしょうか。"></textarea>
+        <div class="row">
+          <button type="button" class="btn primary" id="analyzeBtn">拆解并匹配短句</button>
+          <button type="button" class="btn" id="inboxAdd" title="先记下来，以后再拆">存入待拆解</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>匹配结果 <span class="meta">黄色为已收录短句 · 选中文字可新建</span></h2>
+        <div class="sentence" id="sentenceView"><span class="hint">在上方粘贴句子后点击「拆解」</span></div>
+        <div class="row edit-only"><button type="button" class="btn primary" id="selBtn" hidden></button></div>
+        <div class="row" id="matchSummary"></div>
+      </div>
+      <div class="panel inbox">
+        <h2>待拆解 <span class="meta" id="inboxMeta"></span></h2>
+        <div id="inboxList"></div>
+      </div>
+      <div class="panel">
+        <h2>最近记录 <span class="meta">最多 30 条</span></h2>
+        <div id="histList"><div class="hint">暂无</div></div>
+      </div>
+    </div>
+    <div id="analyzeSide" class="cards"><div class="empty">点击句子里的黄色部分<br>这里会显示你以前整理的例句阶梯</div></div>
+  </div>
+</section>
+
+<section class="view" id="v-library" hidden>
+  <div class="lib">
+    <div class="panel tbl">
+      <div class="toolbar">
+        <input type="text" id="libSearch" placeholder="搜索日文 / 中文 / 触发词">
+        <button type="button" class="btn primary edit-only" id="newBtn">＋ 新建</button>
+      </div>
+      <div class="list" id="libList"></div>
+      <div class="tfoot" id="libCount"></div>
+    </div>
+    <div id="libDetail" class="cards"><div class="empty">选择左侧的一个短句</div></div>
+  </div>
+</section>
+
+<section class="view" id="v-practice" hidden>
+  <div class="panel" style="max-width:720px;margin:0 auto">
+    <h2>翻译练习 <span class="meta">看中文写日语</span></h2>
+    <div class="row" style="margin-top:0">
+      <span class="hint">范围</span>
+      <select id="pracScope" style="width:auto;max-width:60%"></select>
+      <button type="button" class="btn" id="pracNext">换一题</button>
+    </div>
+    <div id="pracBox"></div>
+  </div>
+</section>
+
+<section class="view" id="v-data" hidden>
+  <div class="panel" style="max-width:720px;margin:0 auto">
+    <h2>GitHub 同步</h2>
+    <p class="hint">日语短句保存在你 GitHub 私有仓库里的 japanese.json，和英语短句的 phrases.json 放在同一个仓库、共用令牌：这台设备上在英语短句拆解本里连接过的话，这里会自动连上。没网时也能用：修改先存在这台设备上，联网后自动上传。</p>
+    <p id="ghState" class="state"></p>
+    <form class="form" id="ghForm" autocomplete="off">
+      <label for="ghOwner">GitHub 用户名</label>
+      <input type="text" id="ghOwner" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="your-name">
+      <label for="ghRepo">数据仓库名（私有仓库）</label>
+      <input type="text" id="ghRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="phrase-data">
+      <label for="ghToken">访问令牌（只保存在这台设备上）</label>
+      <input type="password" id="ghToken" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+      <div class="row">
+        <button type="submit" class="btn primary">连接并同步</button>
+        <button type="button" class="btn" id="ghSyncNow">立即同步</button>
+        <button type="button" class="btn danger" id="ghOff">在这台设备上断开</button>
+      </div>
+    </form>
+    <div>
+      <h2 class="sec">备份 / 迁移</h2>
+      <p class="hint">平时不需要手动备份：GitHub 会保留每一次修改的历史。导入会和现有数据合并，同一条短句以较新的版本为准。</p>
+      <div class="row">
+        <button type="button" class="btn" id="exportBtn">导出备份 (.json)</button>
+        <label class="btn">导入备份<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+      </div>
+    </div>
+    <h2 class="sec">触发词写法（决定长句里哪些部分会被识别）</h2>
+    <ul class="hint">
+      <li><b>させていただきます</b>：按原文直接匹配，空格会被忽略</li>
+      <li><b>ていただ*</b>：末尾的 * 匹配后面接着的假名，可匹配 ていただく / ていただけます / ていただきたい</li>
+      <li><b>～ば～ほど</b>：～（或 ...）表示中间可以隔几个字（限同一句）</li>
+      <li>每行写一条；不写时默认用标题</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<dialog id="editor">
+  <form id="edForm">
+    <h2 id="edHead" style="font-size:17px;color:var(--ink)">整理短句</h2>
+    <label for="edTitle">核心短句（标题）</label>
+    <input type="text" id="edTitle" placeholder="～ていただけますか">
+    <label for="edTrig">触发词（每行一条，用来在长句里自动识别）</label>
+    <textarea id="edTrig" rows="2"></textarea>
+    <label>用法和例句：每个用法下写几句例句，从简单到复杂。在例句里按 Enter 会新增下一句。</label>
+    <div id="edUsages"></div>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn sm" id="addUsage">＋ 用法</button>
+    </div>
+    <div id="edSrcWrap"></div>
+    <div class="row" style="justify-content:space-between">
+      <button type="button" class="btn danger" id="edDel">删除</button>
+      <span><button type="button" class="btn" id="edCancel">取消</button> <button type="submit" class="btn primary" id="edSave">保存</button></span>
+    </div>
+  </form>
+</dialog>
+
+
+<dialog id="confirmDlg" style="width:min(420px,92vw)">
+  <p id="confirmMsg" style="margin-top:0"></p>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="cNo">取消</button><button type="button" class="btn primary" id="cYes">确定</button></div>
+</dialog>
+
+<script>
+/* ---------- state ---------- */
+const S = { patterns: [], history: [], inbox: [], deleted: {}, ready: false, editable: true };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const now = () => new Date().toISOString();
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const clean = s => String(s ?? '').replace(/[\s　]+/g, ' ').replace(/(?<=[^\x00-\x7f]) (?=[^\x00-\x7f])/g, '').trim();
+const isZh = l => /[㐀-鿿]/.test(l) && !/^[A-Za-z"'(]/.test(l);
+const getP = id => S.patterns.find(p => p.id === id);
+const fmtD = s => s ? String(s).slice(0, 10) : '—';
+const exCount = p => (p.usages || []).reduce((n, u) => n + u.ex.length, 0);
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+function ask(msg){ return new Promise(res => { $('#confirmMsg').textContent = msg; const d = $('#confirmDlg'); d.showModal();
+  $('#cYes').onclick = () => { d.close(); res(true); }; $('#cNo').onclick = () => { d.close(); res(false); }; }); }
+function setSync(text, cls){ const s = $('#sync'); s.textContent = text; s.className = 'sync ' + (cls || ''); }
+
+/* ---------- parsing ---------- */
+/* phrase = { title, triggers, usages: [{ form, zh, ex: [{ en, zh }] }], sources }
+   older records kept examples in `steps: [{ zh, en: [] }]`; read them as one usage */
+function normalize(p){
+  if (!Array.isArray(p.usages)){
+    const ex = (p.steps || []).flatMap(s => (s.en || []).map(en => ({ en, zh: s.zh || '' })));
+    p.usages = ex.length ? [{ form: '', zh: '', ex }] : [];
+  }
+  p.usages = p.usages.map(u => ({ form: u.form || '', zh: u.zh || '', ex: (u.ex || []).filter(x => x && x.en).map(x => ({ en: x.en, zh: x.zh || '' })) }));
+  return p;
+}
+
+/* Japanese has no spaces between words, so examples are compared and linked character by character. */
+const toks = s => Array.from(s);
+const norm = c => /^[\s、。，．・！？!?「」『』（）()…]$/.test(c) ? '' : c.toLowerCase();
+/* indices of characters in cur that are "added" relative to prev */
+function addedSet(prev, cur){
+  const b = toks(cur), bn = b.map(norm), out = new Set();
+  if (!prev) return out;
+  const a = toks(prev).map(norm);
+  const m = a.length, n = b.length, L = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) L[i][j] = a[i] === bn[j] ? L[i+1][j+1] + 1 : Math.max(L[i+1][j], L[i][j+1]);
+  const keep = new Set(); let i = 0, j = 0;
+  while (i < m && j < n){ if (a[i] === bn[j]){ keep.add(j); i++; j++; } else if (L[i+1][j] >= L[i][j+1]) i++; else j++; }
+  bn.forEach((w, k) => { if (!keep.has(k) && w) out.add(k); });
+  return out;
+}
+function tokensHTML(t, from, to, added, tag){
+  let out = '', run = '';
+  const flush = () => { if (run){ out += `<${tag}>${esc(run)}</${tag}>`; run = ''; } };
+  for (let k = from; k < to; k++){ if (added.has(k)) run += t[k]; else { flush(); out += esc(t[k]); } }
+  flush(); return out;
+}
+function diffHTML(prev, cur, tag = 'ins'){ const t = toks(cur); return tokensHTML(t, 0, t.length, addedSet(prev, cur), tag); }
+
+/* example line: diff marks + clickable links to OTHER phrases in the bank */
+function richLine(prev, cur, selfId){
+  const t = toks(cur), added = addedSet(prev, cur);
+  const starts = []; let off = 0; for (const c of t){ starts.push(off); off += c.length; }
+  const spanOf = new Array(t.length).fill(null); let pos = 0;
+  for (const s of findMatches(cur)){
+    if (s.start < pos) continue;
+    const ids = [...s.ids].filter(x => x !== selfId); if (!ids.length) continue;
+    pos = s.end; const sp = { ids };
+    t.forEach((c, k) => { if (starts[k] < s.end && starts[k] + c.length > s.start) spanOf[k] = spanOf[k] || sp; });
+  }
+  let out = '', i = 0;
+  while (i < t.length){
+    const sp = spanOf[i]; let j = i;
+    while (j < t.length && spanOf[j] === sp) j++;
+    out += sp ? `<span class="lk" data-goto="${sp.ids.join(',')}" title="${esc(sp.ids.map(id => getP(id)?.title).join(' / '))}">${tokensHTML(t, i, j, added, 'ins')}</span>` : tokensHTML(t, i, j, added, 'ins');
+    i = j;
+  }
+  return out;
+}
+
+/* triggers */
+/* Japanese triggers: spaces are ignored; ～ / 〜 / ... mark a gap of a few characters within one sentence;
+   * at the end of a part matches the kana that follow it (a conjugated ending). */
+function triggerRegex(t){
+  t = clean(t); if (!t) return null;
+  const parts = t.split(/\s*(?:\.\.\.|…|～|〜)\s*/).map(p => p.replace(/\s+/g, '')).map(p => {
+    const suf = /\*$/.test(p); p = p.replace(/\*+$/, '');
+    return p ? escRe(p) + (suf ? '[ぁ-ゖー]*' : '') : '';
+  }).filter(Boolean);
+  if (!parts.length) return null;
+  try { return new RegExp(parts.join('[^。！？!?\\n]{0,40}?'), 'gi'); } catch(e){ return null; }
+}
+const triggersOf = p => (p.triggers && p.triggers.length ? p.triggers : [p.title]);
+function eachMatch(text, p, fn){
+  for (const t of triggersOf(p)){ const re = triggerRegex(t); if (!re) continue;
+    let m; while ((m = re.exec(text))){ if (!m[0].length){ re.lastIndex++; continue; } fn(m.index, m.index + m[0].length); } }
+}
+function findMatches(text){
+  const spans = new Map();
+  for (const p of S.patterns) eachMatch(text, p, (s, e) => { const k = s + ':' + e; if (!spans.has(k)) spans.set(k, { start: s, end: e, ids: new Set() }); spans.get(k).ids.add(p.id); });
+  return [...spans.values()].sort((x, y) => x.start - y.start || (y.end - y.start) - (x.end - x.start));
+}
+function highlightIn(text, p){
+  const ms = []; eachMatch(text, p, (s, e) => ms.push([s, e])); ms.sort((a, b) => a[0] - b[0]);
+  let out = '', pos = 0;
+  for (const [s, e] of ms){ if (s < pos) continue; out += esc(text.slice(pos, s)) + '<mark>' + esc(text.slice(s, e)) + '</mark>'; pos = e; }
+  return out + esc(text.slice(pos));
+}
+function speak(text){ try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = 0.9; speechSynthesis.speak(u); } catch(e){} }
+
+/* ---------- storage: one JSON file (japanese.json) in the user's private GitHub repo ----------
+   Every change is written to localStorage first, then pushed after a short pause.
+   Deleted phrases leave a tombstone in `deleted` so another device's copy can't bring them back.
+   On a write conflict (another device saved first) the two copies are merged per phrase, newer wins. */
+const LS = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const CFG_KEY = 'cn.github', CACHE_KEY = 'ja.cache', FILE = 'japanese.json';
+let GH = LS.get(CFG_KEY);            // { owner, repo, token }
+let sha = null, etag = null, dirty = false, rev = 0, busy = false, again = false, pushTimer = null, lastErr = '';
+
+function saveCache(){
+  if (!LS.set(CACHE_KEY, { patterns: S.patterns, deleted: S.deleted, history: S.history, inbox: S.inbox, dirty, sha })) toast('这台设备的存储空间不足');
+}
+function loadCache(){
+  const c = LS.get(CACHE_KEY); if (!c) return;
+  S.patterns = (c.patterns || []).map(normalize); S.deleted = c.deleted || {}; S.history = c.history || []; S.inbox = c.inbox || [];
+  dirty = !!c.dirty; sha = c.sha || null;
+}
+const b64e = str => { const b = new TextEncoder().encode(str); let o = ''; for (let i = 0; i < b.length; i += 0x8000) o += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(o); };
+const b64d = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+const repoURL = () => `${GH.api || 'https://api.github.com'}/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}`;
+function gh(path, method = 'GET', body = null, headers = {}){
+  return fetch(repoURL() + path, { method, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    body: body ? JSON.stringify(body) : undefined });
+}
+function httpErr(r){
+  const msg = { 401: '令牌无效或已过期', 403: '令牌没有这个仓库的读写权限', 404: '找不到这个仓库，或令牌没有访问它的权限' }[r.status] || `GitHub 返回错误 ${r.status}`;
+  return { msg };
+}
+async function pull(){
+  const r = await gh('/contents/' + FILE, 'GET', null, etag ? { 'If-None-Match': etag } : {});
+  if (r.status === 304) return null;
+  if (r.status === 404){
+    const repo = await gh('');                      // is it the file or the whole repo that's missing?
+    if (!repo.ok) throw httpErr(repo);
+    sha = null; etag = null;
+    return { patterns: [], deleted: {}, history: [], inbox: [], missing: true };
+  }
+  if (!r.ok) throw httpErr(r);
+  const j = await r.json();
+  let text = j.content ? b64d(j.content) : '';
+  if (!text && j.size){                             // over 1 MB the API leaves content empty
+    const raw = await gh('/contents/' + FILE, 'GET', null, { Accept: 'application/vnd.github.raw+json' });
+    if (!raw.ok) throw httpErr(raw);
+    text = await raw.text();
+  }
+  sha = j.sha; etag = r.headers.get('ETag');
+  let d = {};
+  try { d = text ? JSON.parse(text) : {}; } catch(e){ throw { msg: 'japanese.json 的格式坏了，请在 GitHub 上恢复上一个版本' }; }
+  return { patterns: (d.patterns || []).map(normalize), deleted: d.deleted || {}, history: d.history || [], inbox: d.inbox || [] };
+}
+function merge(a, b){
+  const deleted = { ...(b.deleted || {}) };
+  for (const [id, t] of Object.entries(a.deleted || {})) if (!deleted[id] || deleted[id] < t) deleted[id] = t;
+  const map = new Map();
+  for (const p of [...b.patterns, ...a.patterns]){ const o = map.get(p.id); if (!o || String(p.updated) > String(o.updated)) map.set(p.id, p); }
+  const patterns = [...map.values()].filter(p => !(deleted[p.id] && deleted[p.id] >= String(p.updated)));
+  const seen = new Set();
+  const history = [...a.history, ...b.history].filter(h => h && h.text)
+    .sort((x, y) => String(y.time).localeCompare(String(x.time)))
+    .filter(h => !seen.has(h.text) && seen.add(h.text)).slice(0, 30);
+  /* 待拆解: union by id; an item marked done on one device stays gone (its tombstone is in deleted) */
+  const ib = new Map(); for (const x of [...(b.inbox || []), ...(a.inbox || [])]) if (x && x.id && !deleted[x.id]) ib.set(x.id, x);
+  const inbox = [...ib.values()].sort((x, y) => String(y.time).localeCompare(String(x.time)));
+  return { patterns, deleted, history, inbox };
+}
+function badge(){
+  if (!GH?.token) return setSync('只存在本机 · 点此设置同步', 'bad');
+  if (lastErr) return setSync(dirty ? '未同步 · 点此查看' : '同步出错 · 点此查看', 'bad');
+  setSync(dirty ? '等待同步…' : '已同步', dirty ? '' : 'ok');
+}
+async function sync(){
+  if (!GH?.token) return badge();
+  if (busy){ again = true; return; }
+  busy = true; clearTimeout(pushTimer); setSync('同步中…');
+  try {
+    for (let tries = 0; ; tries++){
+      const remote = await pull();
+      if (remote){
+        const m = dirty ? merge({ patterns: S.patterns, deleted: S.deleted, history: S.history, inbox: S.inbox }, remote) : remote;
+        const changed = JSON.stringify(m.patterns) !== JSON.stringify(S.patterns);
+        const histChanged = JSON.stringify(m.history) !== JSON.stringify(S.history), inboxChanged = JSON.stringify(m.inbox) !== JSON.stringify(S.inbox);
+        S.patterns = m.patterns; S.deleted = m.deleted; S.history = m.history; S.inbox = m.inbox || [];
+        if (remote.missing && (S.patterns.length || S.history.length || S.inbox.length)){ dirty = true; rev++; }
+        saveCache();
+        if (changed) refreshAll();
+        if (histChanged) renderHist();
+        if (inboxChanged) renderInbox();
+      }
+      if (!dirty) break;
+      const at = rev;
+      const file = JSON.stringify({ app: 'ja-phrase-notebook', version: 1, updated: now(), patterns: S.patterns, deleted: S.deleted, history: S.history, inbox: S.inbox }, null, 1);
+      const body = { message: '更新日语短句 ' + new Date().toLocaleString('zh-CN'), content: b64e(file) };
+      if (sha) body.sha = sha;
+      const r = await gh('/contents/' + FILE, 'PUT', body);
+      if ((r.status === 409 || r.status === 422) && tries < 3){ etag = null; continue; }   // someone saved first: re-read, merge, retry
+      if (!r.ok) throw httpErr(r);
+      sha = (await r.json()).content.sha; etag = null;
+      if (rev === at) dirty = false;
+      saveCache();
+      break;
+    }
+    lastErr = '';
+  } catch(e){
+    lastErr = e.msg || '连不上 GitHub，联网后会自动重试';
+  } finally {
+    busy = false; badge(); renderGhState();
+    if (again){ again = false; pushTimer = setTimeout(sync, 300); }
+    else if (dirty && !lastErr) pushTimer = setTimeout(sync, 1500);
+  }
+}
+function changed(){
+  rev++; dirty = true; saveCache(); badge();
+  if (GH?.token){ clearTimeout(pushTimer); pushTimer = setTimeout(sync, 1500); }
+}
+async function savePattern(p){
+  const i = S.patterns.findIndex(x => x.id === p.id);
+  if (i >= 0) S.patterns[i] = p; else S.patterns.push(p);
+  delete S.deleted[p.id];
+  changed(); return true;
+}
+async function deletePattern(id){ S.patterns = S.patterns.filter(x => x.id !== id); S.deleted[id] = now(); changed(); }
+async function saveHistory(){ changed(); }
+
+/* ---------- sync settings (数据 view) ---------- */
+function renderGhState(){
+  const el = $('#ghState'); if (!el) return;
+  if (GH?.token){
+    el.innerHTML = `<b>已连接</b> ${esc(GH.owner)}/${esc(GH.repo)}` + (lastErr ? ` · <span style="color:var(--danger)">${esc(lastErr)}</span>` : (dirty ? ' · 有修改等待上传' : ' · 已是最新'));
+    $('#ghToken').placeholder = '已保存（重新输入可替换）';
+  } else {
+    el.innerHTML = '<span style="color:var(--danger)">还没有连接 GitHub。</span>现在的修改只存在这台设备上。';
+    $('#ghToken').placeholder = 'github_pat_…';
+  }
+  if (document.activeElement !== $('#ghOwner')) $('#ghOwner').value = GH?.owner || 'zhengxr566';
+  if (document.activeElement !== $('#ghRepo')) $('#ghRepo').value = GH?.repo || 'phrase-data';
+  $('#ghSyncNow').hidden = $('#ghOff').hidden = !GH?.token;
+}
+$('#ghForm').onsubmit = async e => {
+  e.preventDefault();
+  const owner = clean($('#ghOwner').value), repo = clean($('#ghRepo').value) || 'phrase-data';
+  const token = $('#ghToken').value.trim() || GH?.token;
+  if (!owner || !token){ toast('请填写 GitHub 用户名和访问令牌'); return; }
+  const moved = !GH || GH.owner !== owner || GH.repo !== repo;
+  GH = { ...(GH || {}), owner, repo, token };
+  LS.set(CFG_KEY, GH);
+  $('#ghToken').value = '';
+  if (moved){ sha = null; etag = null; if (S.patterns.length || S.history.length || S.inbox.length){ dirty = true; rev++; } }
+  await sync();
+  toast(lastErr ? lastErr : '已连接，开始同步');
+};
+$('#ghSyncNow').onclick = async () => { etag = null; await sync(); toast(lastErr || '已同步'); };
+$('#ghOff').onclick = async () => {
+  if (!(await ask('在这台设备上断开 GitHub？这台设备会忘记令牌，已经上传的短句不受影响。'))) return;
+  GH = null; LS.del(CFG_KEY); lastErr = ''; badge(); renderGhState();
+};
+
+/* ---------- card ---------- */
+function cardHTML(p, opts = {}){
+  const us = p.usages || [];
+  const groups = us.map(u => {
+    let prev = '';
+    const rows = u.ex.map((x, i) => { const h = `<tr><td class="no">${i + 1}</td><td class="t">${richLine(prev, x.en, p.id)}</td><td class="exz">${esc(x.zh)}</td><td class="sp"><button type="button" class="spk" data-speak="${esc(x.en)}" aria-label="朗读">▶</button></td></tr>`; prev = x.en; return h; }).join('');
+    return `<div class="ug"><div class="ug-h">${u.form ? `<span class="uf">${esc(u.form)}</span>` : ''}${u.zh ? `<span class="uz">${esc(u.zh)}</span>` : ''}<span class="d">${u.ex.length} 例</span></div>${rows ? `<table class="ex"><tbody>${rows}</tbody></table>` : ''}</div>`;
+  }).join('');
+  const srcs = (p.sources || []).slice(-5).reverse().map(s => `<div class="src">${highlightIn(s, p)}</div>`).join('');
+  return `<div class="card" data-card="${p.id}">
+    <div class="rec-h"><div><div class="rec-k">Phrase · ${esc(p.id)}</div><b>${esc(p.title)}</b></div>
+      <span class="rec-a">${opts.addSource && currentSentence && !(p.sources || []).includes(currentSentence) ? `<button type="button" class="btn sm edit-only" data-addsrc="${p.id}">记录出处</button>` : ''}<button type="button" class="btn sm" data-practice="${p.id}">练习</button><button type="button" class="btn sm edit-only" data-edit="${p.id}">编辑</button></span></div>
+    <dl class="props">
+      <dt>触发词</dt><dd><div class="chips">${triggersOf(p).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></dd>
+      <dt>统计</dt><dd>${us.length} 用法 · ${exCount(p)} 例句 · ${(p.sources || []).length} 出处</dd>
+      <dt>更新</dt><dd>${fmtD(p.updated)}<span style="color:var(--faint)"> · 创建 ${fmtD(p.created)}</span></dd>
+    </dl>
+    <div class="cbody">
+    ${groups || '<div class="hint" style="margin-top:12px">还没有例句</div>'}
+    ${srcs ? `<div class="sec" style="margin-top:18px">出处</div>${srcs}` : ''}
+    </div>
+  </div>`;
+}
+
+/* ---------- analyze ---------- */
+let currentSentence = '', selText = '', activeIds = null;
+function analyze(text, addHist = true){
+  text = clean(text); currentSentence = text; selText = ''; $('#selBtn').hidden = true;
+  if (!text){ $('#sentenceView').innerHTML = '<span class="hint">在上方粘贴句子后点击「拆解」</span>'; $('#matchSummary').innerHTML = ''; return; }
+  const spans = findMatches(text);
+  let out = '', pos = 0;
+  for (const s of spans){ if (s.start < pos) continue; out += esc(text.slice(pos, s.start)) + `<mark data-ids="${[...s.ids].join(',')}">${esc(text.slice(s.start, s.end))}</mark>`; pos = s.end; }
+  $('#sentenceView').innerHTML = out + esc(text.slice(pos));
+  const all = [...new Set(spans.flatMap(s => [...s.ids]))];
+  $('#matchSummary').innerHTML = all.length
+    ? `<span class="hint">找到 ${all.length} 个：</span>` + all.map(id => `<button type="button" class="btn sm" data-jump="${id}">${esc(getP(id).title)}</button>`).join('')
+    : '<span class="hint">还没有整理过这句里的短句。选中一段文字，把它整理成新短句。</span>';
+  const ids = activeIds && activeIds.every(getP) ? activeIds : all;
+  $('#analyzeSide').innerHTML = ids.length ? ids.map(id => cardHTML(getP(id), { addSource: true })).join('') : '<div class="empty">这句里还没有你整理过的短句</div>';
+  if (addHist && S.editable){
+    S.history = [{ text, time: now() }, ...S.history.filter(h => h.text !== text)].slice(0, 30);
+    renderHist(); saveHistory();
+  }
+  renderInbox();
+}
+function renderHist(){
+  $('#histList').innerHTML = S.history.length ? S.history.map((h, i) => `<div class="hist" data-hist="${i}" title="${esc(h.text)}"><span class="ht">${esc(h.text)}</span><span class="d">${fmtD(h.time)}</span></div>`).join('') : '<div class="hint">暂无</div>';
+}
+$('#analyzeBtn').onclick = () => { activeIds = null; analyze($('#longInput').value); };
+$('#longInput').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); activeIds = null; analyze($('#longInput').value); } });
+
+/* ---------- 待拆解: long sentences noted down to break apart later ---------- */
+function renderInbox(){
+  $('#inboxMeta').textContent = S.inbox.length ? S.inbox.length + ' 条 · 点击拆解' : '';
+  $('#inboxList').innerHTML = S.inbox.length
+    ? S.inbox.map(x => `<div class="hist ${x.text === currentSentence ? 'cur' : ''}" data-inbox="${x.id}" title="${esc(x.text)}"><span class="ht">${esc(x.text)}</span><span class="d">${fmtD(x.time)}</span><button type="button" class="done" data-inboxdone="${x.id}" title="拆完了，从待拆解里移走">✓ 拆完</button></div>`).join('')
+    : '<div class="hint">把暂时没空拆的长句粘贴到上面，点「存入待拆解」。空一行可以一次存多句。</div>';
+}
+$('#inboxAdd').onclick = () => {
+  const texts = $('#longInput').value.split(/\n\s*\n/).map(clean).filter(Boolean);
+  if (!texts.length){ toast('先在上面粘贴要存的长句'); $('#longInput').focus(); return; }
+  const have = new Set(S.inbox.map(x => x.text)), add = texts.filter(t => !have.has(t));
+  if (add.length){
+    S.inbox = [...add.map((text, i) => ({ id: 'ib' + uid(), text, time: new Date(Date.now() - i).toISOString() })), ...S.inbox];
+    changed(); renderInbox();
+  }
+  $('#longInput').value = '';
+  toast(add.length ? `已存入待拆解 ${add.length} 句` : '这些句子已经在待拆解里了');
+};
+
+document.addEventListener('selectionchange', () => {
+  const sel = document.getSelection(); if (!sel || !sel.rangeCount) return;
+  const t = clean(sel.toString());
+  if (t && currentSentence && $('#sentenceView').contains(sel.anchorNode)){
+    selText = t; const b = $('#selBtn'); b.hidden = false;
+    b.textContent = `＋ 把「${t.length > 40 ? t.slice(0, 40) + '…' : t}」整理为新短句`;
+  }
+});
+$('#selBtn').onclick = () => {
+  if (!selText) return;
+  const ex = S.patterns.find(p => p.title.toLowerCase() === selText.toLowerCase());
+  if (ex) return openEditor(ex, { source: currentSentence });
+  openEditor(null, { title: selText, triggers: [selText.replace(/[.,;:!?。、！？]+$/, '')], source: currentSentence, usages: [{ form: selText, zh: '', ex: [] }] });
+};
+
+
+
+/* ---------- editor: bullet list of usages, each with example sentences ---------- */
+const edU = $('#edUsages');
+function exEl(x = {}){
+  const li = document.createElement('li');
+  li.innerHTML = '<span class="bul">–</span><input type="text" class="exen" placeholder="日文例句" aria-label="日文例句"><input type="text" class="exzh zhin" placeholder="中文" aria-label="中文"><span class="acts"><button type="button" class="mv" data-up aria-label="上移这个例句" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个例句" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmx aria-label="删除这个例句">×</button></span>';
+  li.querySelector('.exen').value = x.en || ''; li.querySelector('.exzh').value = x.zh || '';
+  return li;
+}
+function usageEl(u = {}){
+  const d = document.createElement('div'); d.className = 'ublock';
+  d.innerHTML = '<div class="uhead"><span class="bul">●</span><input type="text" class="uform" placeholder="用法，例如 Vて + いただけますか" aria-label="用法"><input type="text" class="uzh zhin" placeholder="中文说明" aria-label="用法的中文说明"><span class="acts"><button type="button" class="mv" data-up aria-label="上移这个用法" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个用法" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmu aria-label="删除这个用法">×</button></span></div><ul class="exs"></ul><button type="button" class="btn sm addex">＋ 例句</button>';
+  d.querySelector('.uform').value = u.form || ''; d.querySelector('.uzh').value = u.zh || '';
+  const ul = d.querySelector('.exs'); ((u.ex && u.ex.length) ? u.ex : [{}]).forEach(x => ul.append(exEl(x)));
+  return d;
+}
+function readUsages(){
+  return [...edU.querySelectorAll('.ublock')].map(b => ({
+    form: clean(b.querySelector('.uform').value), zh: clean(b.querySelector('.uzh').value),
+    ex: [...b.querySelectorAll('.exs li')].map(li => ({ en: clean(li.querySelector('.exen').value), zh: clean(li.querySelector('.exzh').value) })).filter(x => x.en)
+  })).filter(u => u.form || u.ex.length);
+}
+/* Move an example within its usage, or a whole usage (from its header row), one step up or down. */
+function moveItem(t, dir){
+  const it = t.closest('.uhead') ? t.closest('.ublock') : t.closest('.exs li') || t.closest('.ublock'); if (!it) return;
+  const sib = dir < 0 ? it.previousElementSibling : it.nextElementSibling; if (!sib) return;
+  const keep = document.activeElement;
+  dir < 0 ? sib.before(it) : sib.after(it);
+  markEnds();
+  if (keep && it.contains(keep)) keep.focus();
+}
+function markEnds(){
+  edU.querySelectorAll('.ublock').forEach((b, i, a) => { const h = b.querySelector('.uhead'); h.querySelector('[data-up]').disabled = i === 0; h.querySelector('[data-down]').disabled = i === a.length - 1; });
+  edU.querySelectorAll('.exs').forEach(ul => [...ul.children].forEach((li, i, a) => { li.querySelector('[data-up]').disabled = i === 0; li.querySelector('[data-down]').disabled = i === a.length - 1; }));
+}
+new MutationObserver(markEnds).observe(edU, { childList: true, subtree: true });
+$('#addUsage').onclick = () => { const b = usageEl(); edU.append(b); b.querySelector('.uform').focus(); };
+edU.addEventListener('click', e => {
+  const t = e.target;
+  if (t.classList.contains('addex')){ const li = exEl(); t.previousElementSibling.append(li); li.querySelector('.exen').focus(); }
+  else if (t.dataset.rmx !== undefined){ const ul = t.closest('ul'); if (ul.children.length > 1) t.closest('li').remove(); else t.closest('li').querySelectorAll('input').forEach(i => i.value = ''); }
+  else if (t.dataset.up !== undefined || t.dataset.down !== undefined) moveItem(t, t.dataset.up !== undefined ? -1 : 1);
+  else if (t.dataset.rmu !== undefined){ t.closest('.ublock').remove(); if (!edU.children.length) edU.append(usageEl()); }
+});
+edU.addEventListener('keydown', e => {
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); moveItem(e.target, e.key === 'ArrowUp' ? -1 : 1); return; }
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  const t = e.target;
+  if (t.classList.contains('exen') || t.classList.contains('exzh')){ const li = exEl(); t.closest('li').after(li); li.querySelector('.exen').focus(); }
+  else t.closest('.ublock')?.querySelector('.exen')?.focus();
+});
+$('#edTitle').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); edU.querySelector('.uform')?.focus(); } });
+
+
+/* ---------- library ---------- */
+let selectedId = null;
+function renderLib(){
+  const q = clean($('#libSearch').value).toLowerCase();
+  const list = S.patterns.filter(p => !q || JSON.stringify([p.title, p.triggers, p.usages]).toLowerCase().includes(q))
+    .sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+  const sub = p => (p.usages || []).map(u => u.form || u.zh).filter(Boolean).join(' · ') || (p.usages?.[0]?.ex[0]?.en || '');
+  $('#libList').innerHTML = !S.ready ? '<div class="empty">正在读取…</div>' : list.length
+    ? `<table class="dt"><colgroup><col class="c-n"><col class="c-s"><col class="c-num"><col class="c-d"></colgroup>
+        <thead><tr><th>短句</th><th class="c-s">用法</th><th class="num">例句</th><th>更新</th></tr></thead><tbody>`
+      + list.map(p => `<tr class="item ${p.id === selectedId ? 'on' : ''}" data-select="${p.id}" tabindex="0"><td class="n">${esc(p.title)}</td><td class="s">${esc(sub(p))}</td><td class="num">${exCount(p)}</td><td class="d">${fmtD(p.updated)}</td></tr>`).join('')
+      + '</tbody></table>'
+    : `<div class="empty">${q ? '没有结果' : '还没有短句。点「＋ 新建」，或在「拆解长句」里选中文字来整理。'}</div>`;
+  $('#libCount').innerHTML = `<span>${list.length}${q ? ' / ' + S.patterns.length : ''} 条记录</span><span>按更新时间排序</span>`;
+  const p = getP(selectedId);
+  $('#libDetail').innerHTML = p ? cardHTML(p) : '<div class="empty">选择左侧的一个短句</div>';
+}
+$('#libSearch').oninput = renderLib;
+$('#newBtn').onclick = () => openEditor(null, {});
+
+const ed = $('#editor'); let edCtx = null;
+function openEditor(p, o = {}){
+  edCtx = { id: p?.id || null, source: o.source || null };
+  $('#edHead').textContent = p ? '编辑短句' : '整理新短句';
+  $('#edTitle').value = p?.title ?? o.title ?? '';
+  $('#edTrig').value = (p?.triggers ?? o.triggers ?? []).join('\n');
+  const us = p ? normalize(JSON.parse(JSON.stringify(p))).usages : (o.usages || []);
+  edU.innerHTML = ''; (us.length ? us : [{}]).forEach(u => edU.append(usageEl(u)));
+  $('#edDel').style.visibility = p ? 'visible' : 'hidden';
+  $('#edSrcWrap').innerHTML = edCtx.source ? `<label>出处（保存时记录）</label><div class="src">${esc(edCtx.source)}</div>` : '';
+  ed.showModal();
+}
+$('#edCancel').onclick = () => ed.close();
+$('#edForm').onsubmit = async e => {
+  e.preventDefault();
+  const title = clean($('#edTitle').value);
+  if (!title){ toast('请填写核心短句'); $('#edTitle').focus(); return; }
+  const old = getP(edCtx.id);
+  const p = {
+    ...(old ? JSON.parse(JSON.stringify(old)) : { id: uid(), created: now(), sources: [] }),
+    title, triggers: $('#edTrig').value.split('\n').map(clean).filter(Boolean),
+    usages: readUsages(), updated: now()
+  };
+  delete p.steps; delete p.tags; delete p.note;
+  p.sources = p.sources || [];
+  if (edCtx.source && !p.sources.includes(edCtx.source)) p.sources.push(edCtx.source);
+  $('#edSave').disabled = true;
+  const ok = await savePattern(p);
+  $('#edSave').disabled = false;
+  if (ok){ selectedId = p.id; upsertLocal(p); ed.close(); toast('已保存'); }
+};
+$('#edDel').onclick = async () => {
+  const p = getP(edCtx.id); if (!p) return;
+  ed.close();
+  if (!(await ask(`删除「${p.title}」？（GitHub 的修改历史里还能找回）`))) return ed.showModal();
+  await deletePattern(p.id); S.patterns = S.patterns.filter(x => x.id !== p.id); selectedId = null; refreshAll(); toast('已删除');
+};
+function upsertLocal(p){ const i = S.patterns.findIndex(x => x.id === p.id); if (i >= 0) S.patterns[i] = p; else S.patterns.push(p); refreshAll(); }
+
+/* ---------- practice ---------- */
+let prac = null;
+function renderScope(){
+  const sel = $('#pracScope'), cur = sel.value;
+  sel.innerHTML = '<option value="">全部短句</option>' + S.patterns.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join('');
+  sel.value = getP(cur) ? cur : '';
+}
+function nextPractice(){
+  const scope = $('#pracScope').value, pool = [];
+  for (const p of S.patterns) if (!scope || p.id === scope) for (const u of p.usages || []) for (const x of u.ex) if (x.zh && x.en) pool.push({ p, u, s: { zh: x.zh, en: [x.en] } });
+  if (!pool.length){ prac = null; $('#pracBox').innerHTML = '<div class="empty">还没有「中文＋日文」的例句可以练习</div>'; return; }
+  let pick; do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && prac && pick.s.zh === prac.s.zh);
+  prac = pick;
+  $('#pracBox').innerHTML = `<div class="hint" style="margin-top:14px">提示：<span style="font-family:var(--f-en)">${esc(pick.u.form || pick.p.title)}</span></div>
+    <div class="prac-zh">${esc(pick.s.zh)}</div>
+    <textarea id="pracIn" rows="2" placeholder="试着写出日语（可留空直接看答案）"></textarea>
+    <div class="row"><button type="button" class="btn primary" id="pracShow">看答案</button></div><div id="pracAns"></div>`;
+  $('#pracIn').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); showAnswer(); } };
+  $('#pracShow').onclick = showAnswer;
+}
+function showAnswer(){
+  const mine = clean($('#pracIn').value);
+  $('#pracAns').innerHTML = `<div class="step">${prac.s.en.map(e => `<div class="en"><span class="t">${mine ? diffHTML(mine, e, 'del') : esc(e)}</span><button type="button" class="spk" data-speak="${esc(e)}" aria-label="朗读">▶</button></div>`).join('')}</div>
+    ${mine ? '<div class="hint">标红的是你没写到的部分</div>' : ''}
+    <div class="row"><button type="button" class="btn" data-showlib="${prac.p.id}">查看这个短句</button><button type="button" class="btn primary" id="pracGo">下一题</button></div>`;
+  $('#pracGo').onclick = nextPractice;
+}
+$('#pracNext').onclick = nextPractice;
+$('#pracScope').onchange = nextPractice;
+
+
+/* ---------- backup ---------- */
+$('#exportBtn').onclick = async () => {
+  const data = JSON.stringify({ patterns: S.patterns, history: S.history, inbox: S.inbox, exported: now() }, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = `日语短句拆解本-备份-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('已导出');
+};
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!Array.isArray(d.patterns)) throw new Error();
+    let add = 0, upd = 0;
+    for (const raw of d.patterns){
+      if (!raw || !raw.title) continue;
+      const p = normalize({ id: /^[a-z0-9]+$/i.test(raw.id || '') ? raw.id : uid(), title: raw.title, triggers: raw.triggers || [],
+        usages: raw.usages, steps: raw.steps, sources: raw.sources || [], created: raw.created || now(), updated: raw.updated || now() });
+      delete p.steps;
+      const ex = getP(p.id);
+      if (ex && String(ex.updated) >= String(p.updated)) continue;
+      if (await savePattern(p)){ upsertLocal(p); ex ? upd++ : add++; }
+    }
+    if (Array.isArray(d.history)){ const seen = new Set(S.history.map(h => h.text)); S.history = [...S.history, ...d.history.filter(h => h && h.text && !seen.has(h.text))].slice(0, 30); renderHist(); saveHistory(); }
+    if (Array.isArray(d.inbox)){ const ids = new Set(S.inbox.map(x => x.id)), add = d.inbox.filter(x => x && x.id && x.text && !ids.has(x.id) && !S.deleted[x.id]); if (add.length){ S.inbox = [...S.inbox, ...add]; changed(); renderInbox(); } }
+    toast(`导入完成：新增 ${add}，更新 ${upd}`);
+  } catch(err){ toast('文件格式不对，请选择导出的 .json 备份'); }
+};
+
+/* ---------- global ---------- */
+function switchView(v){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  if (v === 'practice' && !prac) nextPractice();
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => switchView(b.dataset.view));
+function refreshAll(){ renderLib(); renderScope(); if (currentSentence) analyze(currentSentence, false); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-inboxdone],[data-inbox],[data-speak],[data-edit],[data-select],[data-jump],[data-hist],[data-practice],[data-addsrc],[data-showlib],[data-goto],mark[data-ids]');
+  if (!t) return; const d = t.dataset;
+  if (d.inboxdone){ S.inbox = S.inbox.filter(x => x.id !== d.inboxdone); S.deleted[d.inboxdone] = now(); changed(); renderInbox(); toast('已从待拆解移走'); }
+  else if (d.inbox){ const x = S.inbox.find(y => y.id === d.inbox); if (x){ $('#longInput').value = x.text; activeIds = null; analyze(x.text); renderInbox(); $('#sentenceView').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }
+  else if (d.speak) speak(d.speak);
+  else if (d.goto){
+    const ids = d.goto.split(',').filter(getP); if (!ids.length) return;
+    if (!$('#v-analyze').hidden){
+      const shown = [...document.querySelectorAll('#analyzeSide [data-card]')].map(c => c.dataset.card);
+      activeIds = [...new Set([...shown, ...ids])];
+      $('#analyzeSide').innerHTML = activeIds.map(id => cardHTML(getP(id), { addSource: true })).join('');
+    } else { selectedId = ids[0]; renderLib(); switchView('library'); }
+    document.querySelector(`[data-card="${ids[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  else if (d.edit) openEditor(getP(d.edit));
+  else if (d.select){ selectedId = d.select; renderLib(); }
+  else if (d.showlib){ selectedId = d.showlib; renderLib(); switchView('library'); }
+  else if (d.jump){ activeIds = null; analyze(currentSentence, false); document.querySelector(`#analyzeSide [data-card="${d.jump}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (d.hist !== undefined){ const h = S.history[+d.hist]; if (h){ $('#longInput').value = h.text; activeIds = null; analyze(h.text); } }
+  else if (d.practice){ switchView('practice'); $('#pracScope').value = d.practice; nextPractice(); }
+  else if (d.addsrc){ const p = getP(d.addsrc); if (p && currentSentence){ const c = JSON.parse(JSON.stringify(p)); c.sources = [...(c.sources || []), currentSentence]; c.updated = now(); savePattern(c).then(ok => { if (ok){ upsertLocal(c); toast('已记录出处'); } }); } }
+  else if (d.ids){
+    if (clean(document.getSelection()?.toString())) return;
+    document.querySelectorAll('#sentenceView mark').forEach(m => m.classList.toggle('active', m === t));
+    activeIds = d.ids.split(',');
+    $('#analyzeSide').innerHTML = activeIds.map(id => cardHTML(getP(id), { addSource: true })).join('');
+    if (innerWidth < 860) $('#analyzeSide').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.select){ selectedId = e.target.dataset.select; renderLib(); } });
+
+/* ---------- boot ---------- */
+$('#sync').onclick = () => switchView('data');
+loadCache();
+S.ready = true;
+refreshAll(); renderHist(); renderInbox(); renderGhState(); badge();
+if (GH?.token) sync();
+else if (!S.patterns.length) switchView('data');
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+addEventListener('online', sync);
+setInterval(() => { if (!document.hidden && !$('#editor').open) sync(); }, 60000);
+</script>
+</body>
+</html>
