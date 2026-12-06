@@ -159,6 +159,14 @@ table.ex{width:100%;border-collapse:collapse}
 .zhin.auto{color:var(--muted)}
 .x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:16px;line-height:1;padding:4px}
 .x:hover{color:var(--danger)}
+.exed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.exed li{display:grid;grid-template-columns:18px minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;align-items:center}
+.exed .no{font-family:var(--f-mono);font-size:11px;color:var(--faint);text-align:right}
+.acts{display:flex;align-items:center}
+.mv{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;line-height:1;padding:4px 3px;border-radius:3px}
+.mv:hover{color:var(--ink);background:var(--line)}
+.mv:disabled{visibility:hidden}
+@media (max-width:560px){.exed li{grid-template-columns:18px minmax(0,1fr) auto}.exed li .exzh{grid-column:2/3}}
 .addex{margin-left:38px}
 @media (max-width:560px){.uhead,.exs li{grid-template-columns:14px minmax(0,1fr) auto}.uhead .uzh,.exs li .exzh{grid-column:2/3}}
 
@@ -332,7 +340,7 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
       <li><b>re + mind + er</b>：单词的拆分用 + 隔开，每段会自动对应到词素库</li>
       <li><b>re-</b> / <b>-er</b>：新建词素时带连字符，会自动识别为前缀 / 后缀</li>
       <li><b>spect, spic</b>：变体用逗号隔开，拆解时每种写法都能认出来</li>
-      <li><b>English | 中文</b>：例句每行一句，用竖线隔开中文</li>
+      <li><b>例句</b>：英文和中文分两栏填；在例句里按 Enter 新增下一句，Alt+↑ / ↓ 调整顺序；也可以一次粘贴多行「English | 中文」</li>
     </ul>
   </div>
 </section>
@@ -352,8 +360,9 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
     <input type="text" id="wPos" placeholder="n.">
     <label for="wEvo">词义演变（从词源怎样变成现在的意思）</label>
     <textarea id="wEvo" rows="3" placeholder="re-「回」+ spect「看」：回头再看一眼 → 认真看待、重视 → 尊重。"></textarea>
-    <label for="wEx">例句（每行一句：English | 中文）</label>
-    <textarea id="wEx" rows="3" placeholder="Thank you for the reminder. | 谢谢提醒。"></textarea>
+    <label>例句（按 Enter 新增下一句，↑ ↓ 调整顺序）</label>
+    <ul class="exed" id="wEx"></ul>
+    <div><button type="button" class="btn sm" id="wAddEx">＋ 例句</button></div>
     <label for="wNote">备注</label>
     <textarea id="wNote" rows="2"></textarea>
     <div class="row" style="justify-content:space-between">
@@ -747,7 +756,7 @@ function openW(w, o = {}){
   if (!w) edW.picks = parts.map(x => ({ t: x.text, mid: x.mid }));
   $('#wSplit').value = parts.map(x => x.text).join(' + ');
   $('#wZh').value = w?.zh ?? o.zh ?? ''; $('#wPos').value = w?.pos ?? o.pos ?? ''; $('#wEvo').value = w?.evo ?? o.evo ?? ''; $('#wNote').value = w?.note || '';
-  $('#wEx').value = (w?.ex || []).map(x => x.en + (x.zh ? ' | ' + x.zh : '')).join('\n');
+  setExRows(w?.ex || []);
   $('#wDel').style.visibility = w ? 'visible' : 'hidden';
   renderPrev(); wEd.showModal();
 }
@@ -755,6 +764,45 @@ $('#wSplit').oninput = renderPrev;
 $('#wWord').oninput = renderPrev;
 $('#wAuto').onclick = () => { const p = autoSplit(clean($('#wWord').value)); edW.picks = p.map(x => ({ t: x.text, mid: x.mid })); $('#wSplit').value = p.map(x => x.text).join(' + '); renderPrev(); };
 $('#wCancel').onclick = () => wEd.close();
+
+/* ---------- 例句 rows in the word editor: English | 中文, reorderable ---------- */
+const wExL = $('#wEx');
+function exRow(x = {}){
+  const li = document.createElement('li');
+  li.innerHTML = '<span class="no"></span><input type="text" class="exen" placeholder="Thank you for the reminder." aria-label="英文例句"><input type="text" class="exzh" placeholder="谢谢提醒。" aria-label="中文">'
+    + '<span class="acts"><button type="button" class="mv" data-up aria-label="上移这个例句" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个例句" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmx aria-label="删除这个例句">×</button></span>';
+  li.querySelector('.exen').value = x.en || ''; li.querySelector('.exzh').value = x.zh || '';
+  return li;
+}
+function setExRows(ex){ wExL.replaceChildren(...(ex.length ? ex : [{}]).map(exRow)); exEnds(); }
+function readExRows(){ return [...wExL.children].map(li => ({ en: clean(li.querySelector('.exen').value), zh: clean(li.querySelector('.exzh').value) })).filter(x => x.en); }
+function exEnds(){ [...wExL.children].forEach((li, i, a) => { li.querySelector('.no').textContent = i + 1; li.querySelector('[data-up]').disabled = i === 0; li.querySelector('[data-down]').disabled = i === a.length - 1; }); }
+function exMove(li, dir){
+  const sib = dir < 0 ? li.previousElementSibling : li.nextElementSibling; if (!sib) return;
+  const keep = document.activeElement; dir < 0 ? sib.before(li) : sib.after(li); exEnds();
+  if (keep && li.contains(keep)) keep.focus();
+}
+$('#wAddEx').onclick = () => { const li = exRow(); wExL.append(li); exEnds(); li.querySelector('.exen').focus(); };
+wExL.addEventListener('click', e => {
+  const t = e.target, li = t.closest('li'); if (!li) return;
+  if (t.dataset.up !== undefined) exMove(li, -1);
+  else if (t.dataset.down !== undefined) exMove(li, 1);
+  else if (t.dataset.rmx !== undefined){ if (wExL.children.length > 1) li.remove(); else li.querySelectorAll('input').forEach(i => i.value = ''); exEnds(); }
+});
+wExL.addEventListener('keydown', e => {
+  const li = e.target.closest('li'); if (!li || e.isComposing) return;
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); exMove(li, e.key === 'ArrowUp' ? -1 : 1); }
+  else if (e.key === 'Enter'){ e.preventDefault(); const n = exRow(); li.after(n); exEnds(); n.querySelector('.exen').focus(); }
+});
+/* Pasting several lines of "English | 中文" fills one row per line, as the old text box did. */
+wExL.addEventListener('paste', e => {
+  const txt = e.clipboardData?.getData('text') || ''; if (!/\n/.test(txt.trim())) return;
+  e.preventDefault();
+  const li = e.target.closest('li');
+  const rows = txt.split(/\r?\n/).map(l => { const [en, zh] = l.split(/\s*[|｜]\s*/); return { en: clean(en), zh: clean(zh) }; }).filter(x => x.en).map(exRow);
+  const empty = ![...li.querySelectorAll('input')].some(i => i.value.trim());
+  li.after(...rows); if (empty) li.remove(); exEnds(); rows[rows.length - 1]?.querySelector('.exen').focus();
+});
 $('#wForm').onsubmit = e => {
   e.preventDefault();
   const word = clean($('#wWord').value); if (!word){ toast('请填写单词'); return; }
@@ -762,7 +810,7 @@ $('#wForm').onsubmit = e => {
   const old = getW(edW.id);
   const w = normW({ ...(old || {}), id: edW.id || uid(), word, parts: edParts().map(x => ({ text: x.text, mid: x.mid })),
     zh: clean($('#wZh').value), pos: clean($('#wPos').value), evo: $('#wEvo').value.trim(), note: $('#wNote').value.trim(),
-    ex: $('#wEx').value.split('\n').map(l => { const [en, zh] = l.split(/\s*[|｜]\s*/); return { en: clean(en), zh: clean(zh) }; }).filter(x => x.en),
+    ex: readExRows(),
     created: old?.created || now(), updated: now() });
   /* A piece matched to a starter morpheme that is not in the 词素库 yet brings that morpheme in with the word. */
   let madd = 0;
