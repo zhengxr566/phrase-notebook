@@ -163,6 +163,10 @@ table.ex{width:100%;border-collapse:collapse}
 .zhin.auto{color:var(--muted)}
 .x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:16px;line-height:1;padding:4px}
 .x:hover{color:var(--danger)}
+.acts{display:flex;align-items:center}
+.mv{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;line-height:1;padding:4px 3px;border-radius:3px}
+.mv:hover{color:var(--ink);background:var(--line)}
+.mv:disabled{visibility:hidden}
 .addex{margin-left:38px}
 @media (max-width:560px){.uhead,.exs li{grid-template-columns:14px minmax(0,1fr) auto}.uhead .uzh,.exs li .exzh{grid-column:2/3}}
 
@@ -638,13 +642,13 @@ $('#selBtn').onclick = () => {
 const edU = $('#edUsages');
 function exEl(x = {}){
   const li = document.createElement('li');
-  li.innerHTML = '<span class="bul">–</span><input type="text" class="exen" placeholder="英文例句" aria-label="英文例句"><input type="text" class="exzh zhin" placeholder="中文" aria-label="中文"><button type="button" class="x" data-rmx aria-label="删除这个例句">×</button>';
+  li.innerHTML = '<span class="bul">–</span><input type="text" class="exen" placeholder="英文例句" aria-label="英文例句"><input type="text" class="exzh zhin" placeholder="中文" aria-label="中文"><span class="acts"><button type="button" class="mv" data-up aria-label="上移这个例句" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个例句" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmx aria-label="删除这个例句">×</button></span>';
   li.querySelector('.exen').value = x.en || ''; li.querySelector('.exzh').value = x.zh || '';
   return li;
 }
 function usageEl(u = {}){
   const d = document.createElement('div'); d.className = 'ublock';
-  d.innerHTML = '<div class="uhead"><span class="bul">●</span><input type="text" class="uform" placeholder="用法，例如 thank you for doing sth" aria-label="用法"><input type="text" class="uzh zhin" placeholder="中文说明" aria-label="用法的中文说明"><button type="button" class="x" data-rmu aria-label="删除这个用法">×</button></div><ul class="exs"></ul><button type="button" class="btn sm addex">＋ 例句</button>';
+  d.innerHTML = '<div class="uhead"><span class="bul">●</span><input type="text" class="uform" placeholder="用法，例如 thank you for doing sth" aria-label="用法"><input type="text" class="uzh zhin" placeholder="中文说明" aria-label="用法的中文说明"><span class="acts"><button type="button" class="mv" data-up aria-label="上移这个用法" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个用法" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmu aria-label="删除这个用法">×</button></span></div><ul class="exs"></ul><button type="button" class="btn sm addex">＋ 例句</button>';
   d.querySelector('.uform').value = u.form || ''; d.querySelector('.uzh').value = u.zh || '';
   const ul = d.querySelector('.exs'); ((u.ex && u.ex.length) ? u.ex : [{}]).forEach(x => ul.append(exEl(x)));
   return d;
@@ -655,14 +659,30 @@ function readUsages(){
     ex: [...b.querySelectorAll('.exs li')].map(li => ({ en: clean(li.querySelector('.exen').value), zh: clean(li.querySelector('.exzh').value) })).filter(x => x.en)
   })).filter(u => u.form || u.ex.length);
 }
+/* Move an example within its usage, or a whole usage (from its header row), one step up or down. */
+function moveItem(t, dir){
+  const it = t.closest('.uhead') ? t.closest('.ublock') : t.closest('.exs li') || t.closest('.ublock'); if (!it) return;
+  const sib = dir < 0 ? it.previousElementSibling : it.nextElementSibling; if (!sib) return;
+  const keep = document.activeElement;
+  dir < 0 ? sib.before(it) : sib.after(it);
+  markEnds();
+  if (keep && it.contains(keep)) keep.focus();
+}
+function markEnds(){
+  edU.querySelectorAll('.ublock').forEach((b, i, a) => { const h = b.querySelector('.uhead'); h.querySelector('[data-up]').disabled = i === 0; h.querySelector('[data-down]').disabled = i === a.length - 1; });
+  edU.querySelectorAll('.exs').forEach(ul => [...ul.children].forEach((li, i, a) => { li.querySelector('[data-up]').disabled = i === 0; li.querySelector('[data-down]').disabled = i === a.length - 1; }));
+}
+new MutationObserver(markEnds).observe(edU, { childList: true, subtree: true });
 $('#addUsage').onclick = () => { const b = usageEl(); edU.append(b); b.querySelector('.uform').focus(); };
 edU.addEventListener('click', e => {
   const t = e.target;
   if (t.classList.contains('addex')){ const li = exEl(); t.previousElementSibling.append(li); li.querySelector('.exen').focus(); }
   else if (t.dataset.rmx !== undefined){ const ul = t.closest('ul'); if (ul.children.length > 1) t.closest('li').remove(); else t.closest('li').querySelectorAll('input').forEach(i => i.value = ''); }
+  else if (t.dataset.up !== undefined || t.dataset.down !== undefined) moveItem(t, t.dataset.up !== undefined ? -1 : 1);
   else if (t.dataset.rmu !== undefined){ t.closest('.ublock').remove(); if (!edU.children.length) edU.append(usageEl()); }
 });
 edU.addEventListener('keydown', e => {
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); moveItem(e.target, e.key === 'ArrowUp' ? -1 : 1); return; }
   if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault();
   const t = e.target;
