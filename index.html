@@ -137,6 +137,13 @@ tr.item.on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
 .uf{font:600 13px/1.5 var(--f-mono)}
 .uz{font-size:12.5px;color:var(--muted)}
 .ug-h .d{margin-left:auto}
+.reg{display:inline-block;font:500 11px/1.5 var(--f-ui);padding:0 6px;border-radius:3px;border:1px solid;white-space:nowrap;vertical-align:1px}
+.reg-written{color:var(--accent);border-color:var(--accent);background:var(--accent-weak)}
+.reg-spoken{color:var(--add-ink);border-color:var(--add-ink);background:var(--add)}
+.dt .n .reg{margin-left:6px}
+select.ureg{width:auto;padding:3px 4px;font-size:12px;color:var(--muted);margin-right:4px}
+select.ureg.on{color:var(--ink)}
+.toolbar select{width:auto}
 table.ex{width:100%;border-collapse:collapse}
 .ex td{padding:7px 10px;border-top:1px solid var(--line2);vertical-align:top}
 .ex tr:first-child td{border-top:0}
@@ -238,6 +245,7 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
     <div class="panel tbl">
       <div class="toolbar">
         <input type="text" id="libSearch" placeholder="搜索英文 / 中文 / 触发词">
+        <select id="libReg" aria-label="按书面 / 口语筛选"><option value="">全部</option><option value="written">书面</option><option value="spoken">口语</option></select>
         <button type="button" class="btn primary edit-only" id="newBtn">＋ 新建</button>
       </div>
       <div class="list" id="libList"></div>
@@ -252,7 +260,8 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
     <h2>翻译练习 <span class="meta">看中文写英文</span></h2>
     <div class="row" style="margin-top:0">
       <span class="hint">范围</span>
-      <select id="pracScope" style="width:auto;max-width:60%"></select>
+      <select id="pracScope" style="width:auto;max-width:50%"></select>
+      <select id="pracReg" style="width:auto" aria-label="只练书面或口语"><option value="">书面和口语</option><option value="written">只练书面</option><option value="spoken">只练口语</option></select>
       <button type="button" class="btn" id="pracNext">换一题</button>
     </div>
     <div id="pracBox"></div>
@@ -341,6 +350,9 @@ function ask(msg){ return new Promise(res => { $('#confirmMsg').textContent = ms
 function setSync(text, cls){ const s = $('#sync'); s.textContent = text; s.className = 'sync ' + (cls || ''); }
 
 /* ---------- parsing ---------- */
+/* optional register of a usage: written (书面) or spoken (口语); '' = not marked */
+const REG = { written: '书面', spoken: '口语' };
+const regTag = r => REG[r] ? `<span class="reg reg-${r}">${REG[r]}</span>` : '';
 /* phrase = { title, triggers, usages: [{ form, zh, ex: [{ en, zh }] }], sources }
    older records kept examples in `steps: [{ zh, en: [] }]`; read them as one usage */
 function normalize(p){
@@ -348,7 +360,7 @@ function normalize(p){
     const ex = (p.steps || []).flatMap(s => (s.en || []).map(en => ({ en, zh: s.zh || '' })));
     p.usages = ex.length ? [{ form: '', zh: '', ex }] : [];
   }
-  p.usages = p.usages.map(u => ({ form: u.form || '', zh: u.zh || '', ex: (u.ex || []).filter(x => x && x.en).map(x => ({ en: x.en, zh: x.zh || '' })) }));
+  p.usages = p.usages.map(u => ({ form: u.form || '', zh: u.zh || '', reg: REG[u.reg] ? u.reg : '', ex: (u.ex || []).filter(x => x && x.en).map(x => ({ en: x.en, zh: x.zh || '' })) }));
   return p;
 }
 
@@ -591,7 +603,7 @@ function cardHTML(p, opts = {}){
   const groups = us.map(u => {
     let prev = '';
     const rows = u.ex.map((x, i) => { const h = `<tr><td class="no">${i + 1}</td><td class="t">${richLine(prev, x.en, p.id)}</td><td class="exz">${esc(x.zh)}</td><td class="sp"><button type="button" class="spk" data-speak="${esc(x.en)}" aria-label="朗读">▶</button></td></tr>`; prev = x.en; return h; }).join('');
-    return `<div class="ug"><div class="ug-h">${u.form ? `<span class="uf">${esc(u.form)}</span>` : ''}${u.zh ? `<span class="uz">${esc(u.zh)}</span>` : ''}<span class="d">${u.ex.length} 例</span></div>${rows ? `<table class="ex"><tbody>${rows}</tbody></table>` : ''}</div>`;
+    return `<div class="ug"><div class="ug-h">${u.form ? `<span class="uf">${esc(u.form)}</span>` : ''}${regTag(u.reg)}${u.zh ? `<span class="uz">${esc(u.zh)}</span>` : ''}<span class="d">${u.ex.length} 例</span></div>${rows ? `<table class="ex"><tbody>${rows}</tbody></table>` : ''}</div>`;
   }).join('');
   const srcs = (p.sources || []).slice(-5).reverse().map(s => `<div class="src">${highlightIn(s, p)}</div>`).join('');
   return `<div class="card" data-card="${p.id}">
@@ -682,14 +694,15 @@ function exEl(x = {}){
 }
 function usageEl(u = {}){
   const d = document.createElement('div'); d.className = 'ublock';
-  d.innerHTML = '<div class="uhead"><span class="bul">●</span><input type="text" class="uform" placeholder="用法，例如 thank you for doing sth" aria-label="用法"><input type="text" class="uzh zhin" placeholder="中文说明" aria-label="用法的中文说明"><span class="acts"><button type="button" class="mv" data-up aria-label="上移这个用法" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个用法" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmu aria-label="删除这个用法">×</button></span></div><ul class="exs"></ul><button type="button" class="btn sm addex">＋ 例句</button>';
+  d.innerHTML = '<div class="uhead"><span class="bul">●</span><input type="text" class="uform" placeholder="用法，例如 thank you for doing sth" aria-label="用法"><input type="text" class="uzh zhin" placeholder="中文说明" aria-label="用法的中文说明"><span class="acts"><select class="ureg" aria-label="书面还是口语" title="可选：标注书面用法还是口语"><option value="">不标注</option><option value="written">书面</option><option value="spoken">口语</option></select><button type="button" class="mv" data-up aria-label="上移这个用法" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个用法" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmu aria-label="删除这个用法">×</button></span></div><ul class="exs"></ul><button type="button" class="btn sm addex">＋ 例句</button>';
   d.querySelector('.uform').value = u.form || ''; d.querySelector('.uzh').value = u.zh || '';
+  const rg = d.querySelector('.ureg'); rg.value = REG[u.reg] ? u.reg : ''; rg.classList.toggle('on', !!rg.value);
   const ul = d.querySelector('.exs'); ((u.ex && u.ex.length) ? u.ex : [{}]).forEach(x => ul.append(exEl(x)));
   return d;
 }
 function readUsages(){
   return [...edU.querySelectorAll('.ublock')].map(b => ({
-    form: clean(b.querySelector('.uform').value), zh: clean(b.querySelector('.uzh').value),
+    form: clean(b.querySelector('.uform').value), zh: clean(b.querySelector('.uzh').value), reg: b.querySelector('.ureg').value,
     ex: [...b.querySelectorAll('.exs li')].map(li => ({ en: clean(li.querySelector('.exen').value), zh: clean(li.querySelector('.exzh').value) })).filter(x => x.en)
   })).filter(u => u.form || u.ex.length);
 }
@@ -715,6 +728,7 @@ edU.addEventListener('click', e => {
   else if (t.dataset.up !== undefined || t.dataset.down !== undefined) moveItem(t, t.dataset.up !== undefined ? -1 : 1);
   else if (t.dataset.rmu !== undefined){ t.closest('.ublock').remove(); if (!edU.children.length) edU.append(usageEl()); }
 });
+edU.addEventListener('change', e => { if (e.target.classList.contains('ureg')) e.target.classList.toggle('on', !!e.target.value); });
 edU.addEventListener('keydown', e => {
   if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); moveItem(e.target, e.key === 'ArrowUp' ? -1 : 1); return; }
   if (e.key !== 'Enter' || e.isComposing) return;
@@ -730,20 +744,22 @@ $('#edTitle').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isC
 let selectedId = null;
 function renderLib(){
   const q = clean($('#libSearch').value).toLowerCase();
-  const list = S.patterns.filter(p => !q || JSON.stringify([p.title, p.triggers, p.usages]).toLowerCase().includes(q))
+  const rf = $('#libReg').value;
+  const list = S.patterns.filter(p => (!q || JSON.stringify([p.title, p.triggers, p.usages]).toLowerCase().includes(q)) && (!rf || (p.usages || []).some(u => u.reg === rf)))
     .sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   const sub = p => (p.usages || []).map(u => u.form || u.zh).filter(Boolean).join(' · ') || (p.usages?.[0]?.ex[0]?.en || '');
   $('#libList').innerHTML = !S.ready ? '<div class="empty">正在读取…</div>' : list.length
     ? `<table class="dt"><colgroup><col class="c-n"><col class="c-s"><col class="c-num"><col class="c-d"></colgroup>
         <thead><tr><th>短句</th><th class="c-s">用法</th><th class="num">例句</th><th>更新</th></tr></thead><tbody>`
-      + list.map(p => `<tr class="item ${p.id === selectedId ? 'on' : ''}" data-select="${p.id}" tabindex="0"><td class="n">${esc(p.title)}</td><td class="s">${esc(sub(p))}</td><td class="num">${exCount(p)}</td><td class="d">${fmtD(p.updated)}</td></tr>`).join('')
+      + list.map(p => `<tr class="item ${p.id === selectedId ? 'on' : ''}" data-select="${p.id}" tabindex="0"><td class="n">${esc(p.title)}${[...new Set((p.usages || []).map(u => u.reg).filter(r => REG[r]))].map(regTag).join('')}</td><td class="s">${esc(sub(p))}</td><td class="num">${exCount(p)}</td><td class="d">${fmtD(p.updated)}</td></tr>`).join('')
       + '</tbody></table>'
     : `<div class="empty">${q ? '没有结果' : '还没有短句。点「＋ 新建」，或在「拆解长句」里选中文字来整理。'}</div>`;
-  $('#libCount').innerHTML = `<span>${list.length}${q ? ' / ' + S.patterns.length : ''} 条记录</span><span>按更新时间排序</span>`;
+  $('#libCount').innerHTML = `<span>${list.length}${q || rf ? ' / ' + S.patterns.length : ''} 条记录</span><span>按更新时间排序</span>`;
   const p = getP(selectedId);
   $('#libDetail').innerHTML = p ? cardHTML(p) : '<div class="empty">选择左侧的一个短句</div>';
 }
 $('#libSearch').oninput = renderLib;
+$('#libReg').onchange = renderLib;
 $('#newBtn').onclick = () => openEditor(null, {});
 
 const ed = $('#editor'); let edCtx = null;
@@ -793,12 +809,12 @@ function renderScope(){
   sel.value = getP(cur) ? cur : '';
 }
 function nextPractice(){
-  const scope = $('#pracScope').value, pool = [];
-  for (const p of S.patterns) if (!scope || p.id === scope) for (const u of p.usages || []) for (const x of u.ex) if (x.zh && x.en) pool.push({ p, u, s: { zh: x.zh, en: [x.en] } });
+  const scope = $('#pracScope').value, rf = $('#pracReg').value, pool = [];
+  for (const p of S.patterns) if (!scope || p.id === scope) for (const u of p.usages || []) if (!rf || u.reg === rf) for (const x of u.ex) if (x.zh && x.en) pool.push({ p, u, s: { zh: x.zh, en: [x.en] } });
   if (!pool.length){ prac = null; $('#pracBox').innerHTML = '<div class="empty">还没有「中文＋英文」的例句可以练习</div>'; return; }
   let pick; do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && prac && pick.s.zh === prac.s.zh);
   prac = pick;
-  $('#pracBox').innerHTML = `<div class="hint" style="margin-top:14px">提示：<span style="font-family:var(--f-en)">${esc(pick.u.form || pick.p.title)}</span></div>
+  $('#pracBox').innerHTML = `<div class="hint" style="margin-top:14px">提示：<span style="font-family:var(--f-en)">${esc(pick.u.form || pick.p.title)}</span> ${regTag(pick.u.reg)}</div>
     <div class="prac-zh">${esc(pick.s.zh)}</div>
     <textarea id="pracIn" rows="2" placeholder="试着写出英文（可留空直接看答案）"></textarea>
     <div class="row"><button type="button" class="btn primary" id="pracShow">看答案</button></div><div id="pracAns"></div>`;
@@ -814,6 +830,7 @@ function showAnswer(){
 }
 $('#pracNext').onclick = nextPractice;
 $('#pracScope').onchange = nextPractice;
+$('#pracReg').onchange = nextPractice;
 
 
 /* ---------- backup ---------- */
