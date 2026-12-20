@@ -150,7 +150,7 @@ table.ex{width:100%;border-collapse:collapse}
 .note{background:var(--head);border-radius:5px;padding:8px 10px;font-size:13px;white-space:pre-wrap;margin-top:8px}
 
 /* editor */
-#edUsages{display:flex;flex-direction:column;gap:10px}
+#edUsages,#wUsages{display:flex;flex-direction:column;gap:10px}
 .ublock{border:1px solid var(--line);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:var(--head)}
 .uhead,.exs li{display:grid;grid-template-columns:14px minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;align-items:center;width:100%}
 .exs{list-style:none;margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;width:100%}
@@ -159,14 +159,15 @@ table.ex{width:100%;border-collapse:collapse}
 .zhin.auto{color:var(--muted)}
 .x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:16px;line-height:1;padding:4px}
 .x:hover{color:var(--danger)}
-.exed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.exed li{display:grid;grid-template-columns:18px minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;align-items:center}
-.exed .no{font-family:var(--f-mono);font-size:11px;color:var(--faint);text-align:right}
 .acts{display:flex;align-items:center}
 .mv{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;line-height:1;padding:4px 3px;border-radius:3px}
 .mv:hover{color:var(--ink);background:var(--line)}
 .mv:disabled{visibility:hidden}
-@media (max-width:560px){.exed li{grid-template-columns:18px minmax(0,1fr) auto}.exed li .exzh{grid-column:2/3}}
+.reg{display:inline-block;font:500 11px/1.5 var(--f-ui);padding:0 6px;border-radius:3px;border:1px solid;white-space:nowrap;vertical-align:1px}
+.reg-written{color:var(--accent);border-color:var(--accent);background:var(--accent-weak)}
+.reg-spoken{color:var(--add-ink);border-color:var(--add-ink);background:var(--add)}
+select.ureg{width:auto;padding:3px 4px;font-size:12px;color:var(--muted);margin-right:4px}
+select.ureg.on{color:var(--ink)}
 .addex{margin-left:38px}
 @media (max-width:560px){.uhead,.exs li{grid-template-columns:14px minmax(0,1fr) auto}.uhead .uzh,.exs li .exzh{grid-column:2/3}}
 
@@ -340,7 +341,7 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
       <li><b>re + mind + er</b>：单词的拆分用 + 隔开，每段会自动对应到词素库</li>
       <li><b>re-</b> / <b>-er</b>：新建词素时带连字符，会自动识别为前缀 / 后缀</li>
       <li><b>spect, spic</b>：变体用逗号隔开，拆解时每种写法都能认出来</li>
-      <li><b>例句</b>：英文和中文分两栏填；在例句里按 Enter 新增下一句，Alt+↑ / ↓ 调整顺序；也可以一次粘贴多行「English | 中文」</li>
+      <li><b>用法和例句</b>：一个单词可以有几个用法（如 remind sb of sth），每个用法下写例句，可以标注书面 / 口语；在例句里按 Enter 新增下一句，Alt+↑ / ↓ 调整顺序；也可以一次粘贴多行「English | 中文」</li>
     </ul>
   </div>
 </section>
@@ -360,9 +361,9 @@ ul.hint b{font:500 12px var(--f-mono);color:var(--ink)}
     <input type="text" id="wPos" placeholder="n.">
     <label for="wEvo">词义演变（从词源怎样变成现在的意思）</label>
     <textarea id="wEvo" rows="3" placeholder="re-「回」+ spect「看」：回头再看一眼 → 认真看待、重视 → 尊重。"></textarea>
-    <label>例句（按 Enter 新增下一句，↑ ↓ 调整顺序）</label>
-    <ul class="exed" id="wEx"></ul>
-    <div><button type="button" class="btn sm" id="wAddEx">＋ 例句</button></div>
+    <label>用法和例句：每个用法下写几句例句。在例句里按 Enter 新增下一句，↑ ↓ 调整顺序。</label>
+    <div id="wUsages"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="wAddU">＋ 用法</button></div>
     <label for="wNote">备注</label>
     <textarea id="wNote" rows="2"></textarea>
     <div class="row" style="justify-content:space-between">
@@ -428,8 +429,19 @@ function setSync(text, cls){ const s = $('#sync'); s.textContent = text; s.class
 function speak(text){ try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.speak(u); } catch(e){} }
 function normM(m){ return { id: m.id || uid(), form: bare(m.form), type: PH[m.type] != null ? m.type : 'root', variants: (m.variants || []).map(bare).filter(Boolean),
   zh: m.zh || '', lang: m.lang || '', etym: m.etym || '', note: m.note || '', eg: (m.eg || []).map(clean).filter(Boolean), created: m.created || now(), updated: m.updated || now() }; }
-function normW(w){ return { id: w.id || uid(), word: clean(w.word), parts: (w.parts || []).filter(x => x && x.text).map(x => ({ text: String(x.text), mid: x.mid || null })),
-  zh: w.zh || '', pos: w.pos || '', evo: w.evo || '', ex: (w.ex || []).filter(x => x && x.en).map(x => ({ en: x.en, zh: x.zh || '' })), note: w.note || '', created: w.created || now(), updated: w.updated || now() }; }
+/* optional register of a usage: written (书面) or spoken (口语); '' = not marked */
+const REG = { written: '书面', spoken: '口语' };
+const regTag = r => REG[r] ? `<span class="reg reg-${r}">${REG[r]}</span>` : '';
+/* A word's examples are grouped by usage: usages = [{ form, zh, reg, ex: [{ en, zh }] }].
+   Words saved before usages existed have only a flat ex list; it becomes one unnamed usage.
+   ex is still written as the flat list of every example, so an older copy of this page keeps them. */
+function normUsages(w){
+  const us = Array.isArray(w.usages) ? w.usages : ((w.ex || []).length ? [{ ex: w.ex }] : []);
+  return us.map(u => ({ form: u.form || '', zh: u.zh || '', reg: REG[u.reg] ? u.reg : '', ex: (u.ex || []).filter(x => x && x.en).map(x => ({ en: x.en, zh: x.zh || '' })) }))
+    .filter(u => u.form || u.zh || u.ex.length);
+}
+function normW(w){ const usages = normUsages(w); return { id: w.id || uid(), word: clean(w.word), parts: (w.parts || []).filter(x => x && x.text).map(x => ({ text: String(x.text), mid: x.mid || null })),
+  zh: w.zh || '', pos: w.pos || '', evo: w.evo || '', usages, ex: usages.flatMap(u => u.ex), note: w.note || '', created: w.created || now(), updated: w.updated || now() }; }
 
 /* ---------- splitting ----------
    Every written form (form + variants, 2+ letters) of every morpheme is indexed. A word is split by dynamic programming
@@ -607,7 +619,8 @@ function wordCard(w, opts = {}){
   const roots = w.parts.map(x => getM(x.mid)).filter(m => m && m.type === 'root').map(m => m.id);
   const fam = S.words.filter(o => o.id !== w.id && o.parts.some(x => roots.includes(x.mid)));
   const re = new RegExp('\\b(' + w.word.replace(/[^\w]/g, '') + '\\w*)', 'gi');
-  const ex = (w.ex || []).map((x, i) => `<tr><td class="no">${i + 1}</td><td class="t">${esc(x.en).replace(re, '<b>$1</b>')}</td><td class="exz">${esc(x.zh)}</td><td class="sp"><button type="button" class="spk" data-speak="${esc(x.en)}" aria-label="朗读">▶</button></td></tr>`).join('');
+  const ex = (w.usages || []).map(u => { const rows = u.ex.map((x, i) => `<tr><td class="no">${i + 1}</td><td class="t">${esc(x.en).replace(re, '<b>$1</b>')}</td><td class="exz">${esc(x.zh)}</td><td class="sp"><button type="button" class="spk" data-speak="${esc(x.en)}" aria-label="朗读">▶</button></td></tr>`).join('');
+    return `<div class="ug"><div class="ug-h">${u.form ? `<span class="uf">${esc(u.form)}</span>` : ''}${regTag(u.reg)}${u.zh ? `<span class="uz">${esc(u.zh)}</span>` : ''}<span class="d">${u.ex.length} 例</span></div>${rows ? `<table class="ex"><tbody>${rows}</tbody></table>` : ''}</div>`; }).join('');
   return `<div class="card">
     <div class="rec-h"><div><div class="rec-k">Word · ${saved ? esc(w.id) : w.builtin ? '内置单词库 · 未收录' : '未收录'}</div>${bigWord(w.parts)} <button type="button" class="spk" data-speak="${esc(w.word)}" aria-label="朗读">▶</button></div>
       <span class="rec-a">${saved ? `<button type="button" class="btn sm" data-editw="${w.id}">编辑</button>` : `<button type="button" class="btn sm primary" data-neww="${esc(w.word)}">整理为新单词</button>`}</span></div>
@@ -620,7 +633,7 @@ function wordCard(w, opts = {}){
       ${w.evo ? `<div class="sec" style="margin-top:14px">词义演变</div><div class="evo">${esc(w.evo)}</div>` : ''}
       <div class="sec" style="margin-top:14px">词素</div>
       <div class="ug"><table class="dt"><colgroup><col style="width:24%"><col class="c-t"><col><col style="width:30%"></colgroup><tbody>${rows || '<tr><td class="hint">没有拆分</td></tr>'}</tbody></table></div>
-      ${ex ? `<div class="sec">例句</div><div class="ug"><table class="ex"><tbody>${ex}</tbody></table></div>` : ''}
+      ${ex ? `<div class="sec">用法和例句</div>${ex}` : ''}
       ${w.note ? `<div class="sec">备注</div><div class="note">${esc(w.note)}</div>` : ''}
       ${fam.length ? `<div class="sec">同根词 · ${fam.length}</div><div class="ug"><table class="dt"><tbody>${fam.slice(0, 20).map(o => `<tr class="link" data-w="${o.id}"><td class="n">${esc(o.word)}</td><td>${partsHTML(o.parts)}</td><td class="s sm">${esc(o.zh)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     </div>
@@ -756,7 +769,7 @@ function openW(w, o = {}){
   if (!w) edW.picks = parts.map(x => ({ t: x.text, mid: x.mid }));
   $('#wSplit').value = parts.map(x => x.text).join(' + ');
   $('#wZh').value = w?.zh ?? o.zh ?? ''; $('#wPos').value = w?.pos ?? o.pos ?? ''; $('#wEvo').value = w?.evo ?? o.evo ?? ''; $('#wNote').value = w?.note || '';
-  setExRows(w?.ex || []);
+  setUsages(w ? normUsages(w) : []);
   $('#wDel').style.visibility = w ? 'visible' : 'hidden';
   renderPrev(); wEd.showModal();
 }
@@ -765,43 +778,72 @@ $('#wWord').oninput = renderPrev;
 $('#wAuto').onclick = () => { const p = autoSplit(clean($('#wWord').value)); edW.picks = p.map(x => ({ t: x.text, mid: x.mid })); $('#wSplit').value = p.map(x => x.text).join(' + '); renderPrev(); };
 $('#wCancel').onclick = () => wEd.close();
 
-/* ---------- 例句 rows in the word editor: English | 中文, reorderable ---------- */
-const wExL = $('#wEx');
+/* ---------- 用法和例句 in the word editor: usages, each with example rows; both can be reordered ---------- */
+const wU = $('#wUsages');
+const MV = what => `<button type="button" class="mv" data-up aria-label="上移这个${what}" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个${what}" title="下移（Alt+↓）">↓</button>`;
 function exRow(x = {}){
   const li = document.createElement('li');
-  li.innerHTML = '<span class="no"></span><input type="text" class="exen" placeholder="Thank you for the reminder." aria-label="英文例句"><input type="text" class="exzh" placeholder="谢谢提醒。" aria-label="中文">'
-    + '<span class="acts"><button type="button" class="mv" data-up aria-label="上移这个例句" title="上移（Alt+↑）">↑</button><button type="button" class="mv" data-down aria-label="下移这个例句" title="下移（Alt+↓）">↓</button><button type="button" class="x" data-rmx aria-label="删除这个例句">×</button></span>';
+  li.innerHTML = '<span class="bul">–</span><input type="text" class="exen" placeholder="英文例句" aria-label="英文例句"><input type="text" class="exzh" placeholder="中文" aria-label="中文">'
+    + '<span class="acts">' + MV('例句') + '<button type="button" class="x" data-rmx aria-label="删除这个例句">×</button></span>';
   li.querySelector('.exen').value = x.en || ''; li.querySelector('.exzh').value = x.zh || '';
   return li;
 }
-function setExRows(ex){ wExL.replaceChildren(...(ex.length ? ex : [{}]).map(exRow)); exEnds(); }
-function readExRows(){ return [...wExL.children].map(li => ({ en: clean(li.querySelector('.exen').value), zh: clean(li.querySelector('.exzh').value) })).filter(x => x.en); }
-function exEnds(){ [...wExL.children].forEach((li, i, a) => { li.querySelector('.no').textContent = i + 1; li.querySelector('[data-up]').disabled = i === 0; li.querySelector('[data-down]').disabled = i === a.length - 1; }); }
-function exMove(li, dir){
-  const sib = dir < 0 ? li.previousElementSibling : li.nextElementSibling; if (!sib) return;
-  const keep = document.activeElement; dir < 0 ? sib.before(li) : sib.after(li); exEnds();
-  if (keep && li.contains(keep)) keep.focus();
+function usageEl(u = {}){
+  const d = document.createElement('div'); d.className = 'ublock';
+  d.innerHTML = '<div class="uhead"><span class="bul">●</span><input type="text" class="uform" placeholder="用法，例如 remind sb of sth" aria-label="用法"><input type="text" class="uzh" placeholder="中文说明" aria-label="用法的中文说明">'
+    + '<span class="acts"><select class="ureg" aria-label="书面还是口语" title="可选：标注书面用法还是口语"><option value="">不标注</option><option value="written">书面</option><option value="spoken">口语</option></select>'
+    + MV('用法') + '<button type="button" class="x" data-rmu aria-label="删除这个用法">×</button></span></div><ul class="exs"></ul><button type="button" class="btn sm addex">＋ 例句</button>';
+  d.querySelector('.uform').value = u.form || ''; d.querySelector('.uzh').value = u.zh || '';
+  const rg = d.querySelector('.ureg'); rg.value = REG[u.reg] ? u.reg : ''; rg.classList.toggle('on', !!rg.value);
+  const ul = d.querySelector('.exs'); ((u.ex && u.ex.length) ? u.ex : [{}]).forEach(x => ul.append(exRow(x)));
+  return d;
 }
-$('#wAddEx').onclick = () => { const li = exRow(); wExL.append(li); exEnds(); li.querySelector('.exen').focus(); };
-wExL.addEventListener('click', e => {
-  const t = e.target, li = t.closest('li'); if (!li) return;
-  if (t.dataset.up !== undefined) exMove(li, -1);
-  else if (t.dataset.down !== undefined) exMove(li, 1);
-  else if (t.dataset.rmx !== undefined){ if (wExL.children.length > 1) li.remove(); else li.querySelectorAll('input').forEach(i => i.value = ''); exEnds(); }
+function setUsages(us){ wU.replaceChildren(...(us.length ? us : [{}]).map(usageEl)); markEnds(); }
+function readUsages(){
+  return [...wU.querySelectorAll('.ublock')].map(b => ({
+    form: clean(b.querySelector('.uform').value), zh: clean(b.querySelector('.uzh').value), reg: b.querySelector('.ureg').value,
+    ex: [...b.querySelectorAll('.exs li')].map(li => ({ en: clean(li.querySelector('.exen').value), zh: clean(li.querySelector('.exzh').value) })).filter(x => x.en)
+  })).filter(u => u.form || u.zh || u.ex.length);
+}
+/* Move an example within its usage, or a whole usage (from its header row), one step up or down. */
+function moveItem(t, dir){
+  const it = t.closest('.uhead') ? t.closest('.ublock') : t.closest('.exs li') || t.closest('.ublock'); if (!it) return;
+  const sib = dir < 0 ? it.previousElementSibling : it.nextElementSibling; if (!sib) return;
+  const keep = document.activeElement;
+  dir < 0 ? sib.before(it) : sib.after(it);
+  markEnds();
+  if (keep && it.contains(keep)) keep.focus();
+}
+function markEnds(){
+  wU.querySelectorAll('.ublock').forEach((b, i, a) => { const h = b.querySelector('.uhead'); h.querySelector('[data-up]').disabled = i === 0; h.querySelector('[data-down]').disabled = i === a.length - 1; });
+  wU.querySelectorAll('.exs').forEach(ul => [...ul.children].forEach((li, i, a) => { li.querySelector('[data-up]').disabled = i === 0; li.querySelector('[data-down]').disabled = i === a.length - 1; }));
+}
+new MutationObserver(markEnds).observe(wU, { childList: true, subtree: true });
+$('#wAddU').onclick = () => { const b = usageEl(); wU.append(b); b.querySelector('.uform').focus(); };
+wU.addEventListener('click', e => {
+  const t = e.target;
+  if (t.classList.contains('addex')){ const li = exRow(); t.previousElementSibling.append(li); li.querySelector('.exen').focus(); }
+  else if (t.dataset.rmx !== undefined){ const ul = t.closest('ul'); if (ul.children.length > 1) t.closest('li').remove(); else t.closest('li').querySelectorAll('input').forEach(i => i.value = ''); }
+  else if (t.dataset.up !== undefined || t.dataset.down !== undefined) moveItem(t, t.dataset.up !== undefined ? -1 : 1);
+  else if (t.dataset.rmu !== undefined){ t.closest('.ublock').remove(); if (!wU.children.length) wU.append(usageEl()); }
 });
-wExL.addEventListener('keydown', e => {
-  const li = e.target.closest('li'); if (!li || e.isComposing) return;
-  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); exMove(li, e.key === 'ArrowUp' ? -1 : 1); }
-  else if (e.key === 'Enter'){ e.preventDefault(); const n = exRow(); li.after(n); exEnds(); n.querySelector('.exen').focus(); }
+wU.addEventListener('change', e => { if (e.target.classList.contains('ureg')) e.target.classList.toggle('on', !!e.target.value); });
+wU.addEventListener('keydown', e => {
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); moveItem(e.target, e.key === 'ArrowUp' ? -1 : 1); return; }
+  if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const t = e.target;
+  if (t.classList.contains('exen') || t.classList.contains('exzh')){ const li = exRow(); t.closest('li').after(li); li.querySelector('.exen').focus(); }
+  else t.closest('.ublock')?.querySelector('.exen')?.focus();
 });
-/* Pasting several lines of "English | 中文" fills one row per line, as the old text box did. */
-wExL.addEventListener('paste', e => {
+/* Pasting several lines of "English | 中文" into an example fills one row per line in that usage. */
+wU.addEventListener('paste', e => {
+  const li = e.target.closest('.exs li'); if (!li) return;
   const txt = e.clipboardData?.getData('text') || ''; if (!/\n/.test(txt.trim())) return;
   e.preventDefault();
-  const li = e.target.closest('li');
   const rows = txt.split(/\r?\n/).map(l => { const [en, zh] = l.split(/\s*[|｜]\s*/); return { en: clean(en), zh: clean(zh) }; }).filter(x => x.en).map(exRow);
   const empty = ![...li.querySelectorAll('input')].some(i => i.value.trim());
-  li.after(...rows); if (empty) li.remove(); exEnds(); rows[rows.length - 1]?.querySelector('.exen').focus();
+  li.after(...rows); if (empty) li.remove(); rows[rows.length - 1]?.querySelector('.exen').focus();
 });
 $('#wForm').onsubmit = e => {
   e.preventDefault();
@@ -810,7 +852,7 @@ $('#wForm').onsubmit = e => {
   const old = getW(edW.id);
   const w = normW({ ...(old || {}), id: edW.id || uid(), word, parts: edParts().map(x => ({ text: x.text, mid: x.mid })),
     zh: clean($('#wZh').value), pos: clean($('#wPos').value), evo: $('#wEvo').value.trim(), note: $('#wNote').value.trim(),
-    ex: readExRows(),
+    usages: readUsages(),
     created: old?.created || now(), updated: now() });
   /* A piece matched to a starter morpheme that is not in the 词素库 yet brings that morpheme in with the word. */
   let madd = 0;
